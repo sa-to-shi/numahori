@@ -144,9 +144,12 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #stash .slot{height:48px}#stash .now{position:absolute;left:3px;top:0;font-size:15px;line-height:18px}
 
 /* ペット */
-#t-pet .scene{flex:0 0 184px}
-#crew{inset:0 6px 0 6px;display:grid;grid-template-columns:repeat(3,1fr);align-items:end}
-#crew button{height:142px;padding-bottom:6px}#crew img{height:100%;width:100%;object-fit:contain;object-position:50% 100%}
+#t-pet .scene{flex:4 0 184px}
+#crew{inset:38px 0 0;display:grid;grid-template-columns:repeat(3,1fr)}
+/* 1匹目と3匹目は手前、2匹目は奥の高い所。枠より大きく出して重ねる */
+#crew button{position:relative;min-width:0;z-index:1}#crew button:nth-child(2){z-index:0}
+#crew img{position:absolute;left:0;bottom:6px;width:150%;max-width:none;height:78%;object-fit:contain;object-position:50% 100%}
+#crew :nth-child(2) img{left:-25%;bottom:36%;height:64%}#crew :nth-child(3) img{left:-50%}
 #crew [aria-pressed=true]{border-bottom:5px solid var(--lime)}
 #petCard{min-height:122px;padding:9px 16px 6px}
 #petCard .z{font-size:22px;line-height:28px}
@@ -163,15 +166,16 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #lap{margin-bottom:4px}
 
 /* 工房 */
-#t-shop .scene{flex-basis:130px}
-.ware{display:grid;grid-template-columns:50px 1fr 104px 150px;gap:14px;align-items:center;padding:4px 16px;white-space:nowrap}
-.ware .slot{width:50px;height:50px}
-.ware .z{font-size:20px}
+#t-shop .scene{flex:0 0 84px}
+#shop{flex:1;display:grid;grid-auto-rows:minmax(58px,1fr)}
+.ware{display:grid;grid-template-columns:64px 1fr 126px 160px;gap:12px;align-items:center;padding:0 16px;white-space:nowrap;font-size:18px}
+.ware .slot{width:64px;height:64px;max-height:calc(100% - 6px)}
+.ware .z{font-size:22px}.ware .act{height:calc(100% - 16px);max-height:58px;padding:0 6px;font-size:20px}
 
 /* 図鑑 */
-#t-dex .scene{flex-basis:210px}
-#dexPic{right:20px;bottom:0;height:84%;max-width:250px;object-fit:contain;object-position:50% 100%}
-#dexPic.icon{height:112px;bottom:26px;border:3px solid var(--ink)}
+#t-dex .scene{flex:0 0 132px}
+#dexPic{right:20px;bottom:0;height:94%;max-width:250px;object-fit:contain;object-position:50% 100%}
+#dexPic.icon{height:96px;bottom:14px;border:3px solid var(--ink)}
 #dexName{left:18px;bottom:14px;width:280px;font-size:27px;line-height:32px}
 #dexText{padding:9px 16px 3px;min-height:76px}
 #dexSeg{display:flex;gap:3px}#dexSeg .btn{flex:1}
@@ -179,8 +183,8 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #t-dex .sites{height:40px;border:0;margin-top:3px}#t-dex .sites button{font-size:13px;padding-bottom:2px}#t-dex .sites [aria-pressed=true]{font-size:19px}
 #dexRare{display:flex;gap:3px;margin-top:3px}
 #dexRare button{flex:1;height:32px;border-bottom:5px solid var(--c)}#dexRare [aria-pressed=true]{background:var(--c);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
-#dex{display:grid;grid-template-columns:repeat(var(--k,5),1fr);gap:6px;padding:8px 16px 10px}
-#dex .slot{height:62px}
+#dex{flex:1;grid-auto-rows:minmax(62px,1fr);display:grid;grid-template-columns:repeat(var(--k,5),1fr);gap:6px;padding:8px 16px 10px}
+#dex .slot{max-height:140px}#dex img{position:absolute;inset:0}#dex .n{font-size:20px}
 
 /* 設定 */
 #t-set{padding-top:40px}

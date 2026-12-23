@@ -221,7 +221,7 @@ const RENDER={
     if(!keys.some(x=>kind+'-'+x===dexSel))dexSel=kind+'-'+keys[0];
     if(by)sites('dexSites',0,dexArea);else $('dexSites').hidden=true;
     $('dexRare').hidden=kind!=='relic';for(const b of $('dexRare').children)b.setAttribute('aria-pressed',+b.dataset.r===dexRare);
-    $('dex').style.setProperty('--k',kind==='relic'?6:5);
+    $('dex').style.setProperty('--k',kind==='relic'?3:5);
     html('dex',keys.map(x=>{const k=kind+'-'+x,c=dexCell(k);return `<button class="slot ${c.icon?'':'pet'} ${c.r?'r'+c.r:''} ${c.num===0?'zero':c.ok?'':'no'}" data-k="${k}" aria-pressed="${k===dexSel}" aria-label="${c.ok?c.n:'未発見'}">${pic(c.p)}${c.num?`<span class="n on">${fmt(c.num)}</span>`:''}</button>`}).join(''));
     const c=dexCell(dexSel);
     view('dexScene',by?'b'+dexArea:'shelf');
