@@ -374,7 +374,7 @@ function makeFoes(loop,f){
   const bosses=Array.from({length:BOSS_N[z]},(_,i)=>foe('b',z-i,FOE_HP*(i?1:2.6),FOE_ATK*(i?.45:1)));
   return [...elites(z<4?2:3),...bosses];
 }
-const FOE_HP=300, FOE_ATK=80, BOSS_N=[1,2,3,3,4,4,5,5,5,5];
+const FOE_HP=900, FOE_ATK=80, BOSS_N=[1,2,3,3,4,4,5,5,5,5];
 const bossName=(a,k)=>k===2?AREAS[a].lord:k===9?AREAS[a].king:AREAS[a].pre+BOSSES[k].n;
 const foeName=(e,loop)=>{const a=areaOf(loop);return e.t==='b'?bossName(a,e.k):e.t==='e'?AREAS[a].pre+ELITES[e.k]:AREAS[a].mobs[e.k]};
 const floorText=(loop,f)=>areaName(loop)+(loop>=AREAS.length?' ':'')+f+'階';
