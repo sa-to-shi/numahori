@@ -11,17 +11,17 @@ const near=(a,b,t,m)=>assert(Math.abs(a-b)<=t*b,`${m}: ${a} / 期待 ${b}`);
 // 確率: 1回ずつでも、まとめてでも仕様どおり
 G.S=G.newState();const c={R:0,SR:0,SSR:0,UR:0,LR:0};
 for(let i=0;i<2e6;i++){const g=G.dig(1);for(const k in c)c[k]+=g[k]}
-near(c.R/2e6,.005,.05,'R');near(c.SR/2e6,.0005,.2,'SR');near(c.SSR/2e6,.00005,.6,'SSR');
+near(c.R/2e6,.005,.05,'R');near(c.SR/2e6,.0005,.2,'SR');near(c.SSR/2e6,.0001,.45,'SSR');
 // 発掘装備: 218種。掘っている沼の物だけが、出た数と同じだけ図鑑に入る。部位はかたよらない
 assert.equal(G.KIND.length,218);assert.equal(new Set(G.KIND.map(k=>k.n)).size,218);assert.equal(new Set(G.KIND.filter(k=>k.u).map(k=>k.u[0])).size,26);assert(G.KIND.every(k=>(k.r===5)===!!k.u));
 const rel=a=>G.KIND.reduce((x,k,i)=>x+(i<G.BOSS_LR&&k.a===a?G.S.relics[i]:0),0);
 assert.equal(rel(0),c.R+c.SR+c.SSR+c.UR+c.LR);assert.equal(rel(1),0);near(G.S.relics[0],c.R/6,.1,'部位');
 G.S.site=3;let g=G.dig(1e10);assert.equal(rel(3),g.R+g.SR+g.SSR+g.UR+g.LR);
-near(g.R/1e10,.005,.001,'まとめR');near(g.UR/1e10,.000005,.03,'まとめUR');near(g.LR/1e10,.0000005,.1,'まとめLR');
+near(g.R/1e10,.005,.001,'まとめR');near(g.UR/1e10,.00001,.03,'まとめUR');near(g.LR/1e10,.000001,.1,'まとめLR');
 assert.deepEqual([0,1,2,3,4,8].map(G.relicLv),[0,1,2,2,3,4]);
 // 探知石: 1個で元の半分ずつ増える。山ほど積んでも確定しない
-G.S.items.stone=1;near(G.rates().SSR,.000075,1e-9,'石1');G.S.items.stone=2;near(G.rates().SSR,.0001,1e-9,'石2');
-G.S.items.stone=1e9;near(G.rates().LR,.000005,1e-9,'上限');assert(Object.values(G.rates()).reduce((a,b)=>a+b)<.1);
+G.S.items.stone=1;near(G.rates().SSR,.00015,1e-9,'石1');G.S.items.stone=2;near(G.rates().SSR,.0002,1e-9,'石2');
+G.S.items.stone=1e9;near(G.rates().LR,.00001,1e-9,'上限');assert(Object.values(G.rates()).reduce((a,b)=>a+b)<.1);
 
 // 自動発掘: 初めは0で、時間が経っても掘らない。手では掘れる。工房と装備で速くなる
 G.S=G.newState();assert.equal(G.stats().dig,0);const v0=G.S.ore;assert.equal(G.advance(3600),null);assert.equal(G.S.ore,v0);assert(G.clickDig().ore>=1);
@@ -69,7 +69,7 @@ assert.equal(G.gain(0,1,0).kept,false);for(let a=0;a<8;a++)assert(G.gain(a*24+18
 {const ore=G.S.ore;G.S.gear[0]={...G.newPiece(18,0)};assert.equal(G.stow(0),null);assert.equal(G.S.ore,ore);G.stashOf(0)[2].g=G.newPiece(6,0);const x=G.stow(0);assert(G.S.stash.includes(x)&&G.stashOf(0).length===8&&G.S.ore>ore&&!G.stashOf(0).some(y=>y.g.r===2))}   // 一杯でもしまえる。今の装備が一番低い時はしまえない
 assert.deepEqual(G.loadState(JSON.stringify(G.S)),G.S);
 // あふれた装備は、捨てた時と同じ鉱石になる。入らなかった物も、入れ替わった物も、20個を超えた分も
-{G.S=G.newState();const put=(...a)=>{const ore=G.S.ore,t=G.tally.ore,r=G.gain(...a);near(G.S.ore-ore,r.ore,1e-6,'増えた鉱石');near(G.tally.ore-t,r.ore,1e-3,'集計');return r};
+{G.S=G.newState();G.tally.ore=0;const put=(...a)=>{const ore=G.S.ore,t=G.tally.ore,r=G.gain(...a);near(G.S.ore-ore,r.ore,1e-6,'増えた鉱石');near(G.tally.ore-t,r.ore,1e-3,'集計');return r};
  for(let i=0;i<8;i++)assert.equal(put(6,1,0).ore,0);                        // 空きがあるうちは0
  const sr=()=>G.scrapOre({g:{r:2,a:0}}),r1=()=>G.scrapOre({g:{r:1,a:0}});
  let r=put(0,1,0);assert(!r.kept&&r.ore===r1());                            // 弱くて入らない
@@ -82,7 +82,7 @@ assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7
 {const id=n=>G.KIND.findIndex(k=>k.n===n),flat={atk:10,def:10,hp:10,crit:0,ore:0,dig:10};
  const on=n=>{G.S=G.newState();G.S.gear=G.S.gear.map(()=>({...flat}));const k=n&&G.KIND[id(n)];if(k)G.S.gear[k.p]={...flat,id:id(n),r:5,a:k.a};G.touch();return G.stats()};
  const z={...on()};near(on('炉心の鎧').dig,z.dig*2,1e-9,'炉心');near(on('錆喰らい').atk,z.atk+z.def/2,1e-9,'錆喰らい');near(on('古王の額飾り').hp,z.hp*1.5,1e-9,'額飾り');near(on('モグラ王の爪').ore,z.ore*2,1e-9,'爪');near(on('深海の灯').egg,z.egg*2,1e-9,'灯');near(on('流星の靴').regen,z.regen+.2,1e-9,'靴');
- on('願い星');near(G.rates().LR,.00000075,1e-9,'願い星');on('底さらい');assert.equal(G.clickDig().n,10);on('底踏み');near(G.dig(1e6).n,1.5e6,.01,'底踏み');
+ on('願い星');near(G.rates().LR,.0000015,1e-9,'願い星');on('底さらい');assert.equal(G.clickDig().n,10);on('底踏み');near(G.dig(1e6).n,1.5e6,.01,'底踏み');
  // 1回だけ戦わせる。foes=[体力, 最大, 攻撃, 種類]
  const fight=(n,foes,hp=1e6)=>{on(n);G.S.diving=true;G.stats().hp=1e6;G.stats().crit=0;G.S.run={loop:0,f:3,hp,ore:0,eggs:0,foes:foes.map(([h,m,a,t='m'])=>({t,k:0,hp:h,max:m,atk:a}))};G.diveRound();return G.S.run};
  let q=fight('沼哭き',[[1,9,0],[1e3,1e3,0]]);assert(q.foes.length===1&&q.foes[0].hp<1e3);q=fight('',[[1,9,0],[1e3,1e3,0]]);assert.equal(q.foes[0].hp,1e3);
@@ -104,7 +104,7 @@ const out=G.S.pets.find(p=>!G.S.party.includes(p.id));assert(!G.toggleParty(out)
 G.S.items.seed=5;G.S.loops=7;for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());G.mergeAll()}
 assert(G.S.pets.every(p=>p.atk<=36)&&G.S.pets.some(p=>p.atk>31)&&G.S.dex.every(d=>d.e===0));
 // ペットのレア度: 掘る時と同じ確率（LRは無い）。合成で良い方を引き継ぐ。強さに掛かる
-G.S=G.newState();const tc=[0,0,0,0,0];G.S.items.stone=18;G.touch();for(let i=0;i<1e6;i++)tc[G.rollTier()]++;near(tc[1]/1e6,.05,.03,'ペットR');near(tc[2]/1e6,.005,.07,'ペットSR');near(tc[3]/1e6,.0005,.25,'ペットSSR');assert.equal(tc.length,5);G.S.items.stone=0;
+G.S=G.newState();const tc=[0,0,0,0,0];G.S.items.stone=18;G.touch();for(let i=0;i<1e6;i++)tc[G.rollTier()]++;near(tc[1]/1e6,.05,.03,'ペットR');near(tc[2]/1e6,.005,.07,'ペットSR');near(tc[3]/1e6,.001,.2,'ペットSSR');assert.equal(tc.length,5);G.S.items.stone=0;
 const pet=(id,r)=>({id,sp:0,atk:31,def:31,spd:31,evo:0,shiny:false,r});
 G.S.gear.forEach(g=>{g.atk=0});G.S.pets=[pet(1,0),pet(2,4)];G.S.party=[1];G.touch();near(G.stats().atk,10,1e-9,'N');
 G.S.lock=[];G.mergeAll();assert.equal(G.S.pets.length,1);assert.equal(G.S.pets[0].r,4);near(G.stats().atk,20,1e-9,'UR');assert.equal(G.S.dex[0].r,4);
@@ -131,7 +131,7 @@ near((G.tally.items.gear||0)-b0,(G.tally.boss+G.tally.elite)*.0001-k0,.25,'固�
  let n=0;for(let i=0;i<2e5;i++){G.advance(60);if(G.S.bonus>0)n++}near(n/2e5,60/630,.06,'留守のボーナス');
  const o=JSON.parse(JSON.stringify(G.S));delete o.bonus;delete o.bonusX;assert.equal(G.loadState(JSON.stringify(o)).bonus,0);G.S=keep;G.touch()}
 // ボスのLR装備: 0.002%。落としたボスの物が倉庫に入る
-{const L=G.BOSS_LR,n0=G.S.relics.slice(L).reduce((a,b)=>a+b);near(n0,G.tally.boss*.00002,.9,'ボスのLR');assert(G.S.relics[L]>0&&G.S.relics[L+5]===0);assert(G.stashOf(3).some(x=>x.g.id===L))}
+{const L=G.BOSS_LR,n0=G.S.relics.slice(L).reduce((a,b)=>a+b);near(n0,G.tally.boss*.00004,.7,'ボスのLR');assert(G.S.relics[L]>0&&G.S.relics[L+5]===0);assert(G.stashOf(3).some(x=>x.g.id===L))}
 // 演出の知らせ: 潜って得たLRと固有品が、得た数だけ入る。ペットは一番珍しい1匹だけ
 {assert(G.news.some(x=>x[0]==='lr'&&x[1]===G.BOSS_LR));assert(G.news.some(x=>x[0]==='item'&&x[1]==='gear'));assert(G.bornTop===null||G.bornTop.r>2)}
 // 7日分の留守計算が待たされない
