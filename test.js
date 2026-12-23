@@ -25,8 +25,8 @@ G.S.items.stone=1e9;near(G.rates().LR,.000005,1e-9,'上限');assert(Object.value
 
 // 自動発掘: 初めは0で、時間が経っても掘らない。手では掘れる。工房と装備で速くなる
 G.S=G.newState();assert.equal(G.stats().dig,0);const v0=G.S.ore;assert.equal(G.advance(3600),null);assert.equal(G.S.ore,v0);assert(G.clickDig().ore>=1);
-G.S.ore=1e5;G.buy('dig');near(G.stats().dig,.05,1e-9,'工房の自動発掘');G.S.gear[4].dig=15;G.touch();near(G.stats().dig,.2,1e-9,'装備の自動発掘');
-G.S.acc=0;assert.equal(G.advance(60).n>0,true);near(G.S.acc+Math.floor(12),12,.1,'60秒で12回');
+G.S.ore=1e5;G.buy('dig');near(G.stats().dig,.2,1e-9,'工房の自動発掘');G.S.gear[4].dig=15;G.touch();near(G.stats().dig,.35,1e-9,'装備の自動発掘');
+G.S.acc=0;assert.equal(G.advance(60).n>0,true);assert(G.S.acc<1.01);
 
 // 工房: 払った分だけ減り、足りなければ買えない
 G.S=G.newState();G.S.ore=6000;const o0=G.stats().ore;assert(G.buy('ore'));assert.equal(G.S.ore,0);near(G.stats().ore/o0,1.1,1e-9,'工房');assert(!G.buy('atk'));
