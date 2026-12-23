@@ -37,7 +37,7 @@ const view=(id,k)=>{const e=$(id);if(e._s!==k){e._s=k;e.style.backgroundImage=`u
 const press=(id,on)=>$(id).setAttribute('aria-pressed',!!on);
 const pct=p=>parseFloat((p*100).toPrecision(3))+'%';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-let sel=0,petMsg='',gearMsg='',find={r:'',text:'',until:0,img:null},toast={text:'',until:0},stopped=false,lastGot='',dexSel='',dexArea=0,dexRare=1,stashOn=false,stashSel=null,moreOn=false;
+let sel=0,petMsg='',gearMsg='',find={r:'',text:'',until:0,img:null},toast={text:'',until:0},stopped=false,lastGot='',dexSel='',dexArea=0,dexRare=1,gearTab='roll',stashSel=null,gotEnd=0;
 
 // 窓の状態はセーブデータと別に覚える
 const TABS=[['dig','掘る','n_dig'],['gear','装備','n_gear'],['pet','ペット','stoat'],['dive','潜る','horn'],['shop','工房','n_shop'],['dex','図鑑','n_dex'],['set','設定','n_set']];
@@ -54,6 +54,7 @@ function layout(){
   for(const [k,n] of TABS){$('t-'+k).hidden=k!==ui.tab;if(k===ui.tab)set('title',n)}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===ui.tab);
   for(const b of $('dexSeg').children)b.setAttribute('aria-pressed',b.dataset.d===ui.dex);
+  $('digMini').hidden=ui.open&&ui.tab==='dig';                              // 掘る画面には大きいボタンがある
   tell(ui.open?'open':'strip');saveUi();
 }
 // 全体の大きさ。アプリでは窓の幅に合わせ、ブラウザでは設定した倍率にする
@@ -79,6 +80,14 @@ function showFind(g){
   find={r,until:now+(HOLD[r]||(g.pile?500:0)),img:s?kindPic(s.i):null,name:s?k.n:g.pile?'素材の山':'',
     text:(k&&k.u?k.u[2]+'<br>':'')+(s&&!s.kept?'倉庫が一杯なので持ち帰らなかった<br>':'')+'鉱石+'+fmt(g.ore)+(g.eggs?'　卵の化石+'+fmt(g.eggs):'')+(boost?'<br>鉱石の量がずっと+'+boost+'%':'')};
   if(s&&k.r>2)say(r+' '+k.n+'を掘り当てた！',HOLD[r]);
+}
+
+// 帯の「掘る」で得た物を、帯の中に出す。SSR以上の名前は say が長く出すので、ここでは重ねない
+function showGot(g){
+  const s=g.show,k=s&&KIND[s.i],n=RARES.reduce((a,r)=>a+g[r],0),named=k&&k.r<3;
+  html('got',(named?`<div class="slot r${k.r}">${pic(kindPic(s.i))}</div>`:'')+`<div>${named?tier(k.r)+k.n+(n>1?'　ほか'+fmt(n-1)+'個':'')+(s.kept?'':'（倉庫が一杯）')+'<br>':''}鉱石+${fmt(g.ore)}${g.eggs?'　卵の化石+'+fmt(g.eggs):''}</div>`);
+  gotEnd=performance.now()+3000;
+  if(!calm.matches)$('got').animate([{transform:'translateY(6px)'},{}],120);   // 同じ数が続いても、押すたびに変わったと分かるように
 }
 
 const GOALS=[0,...BOSSES.map((_,i)=>i*10+10)];
@@ -115,15 +124,16 @@ const RENDER={
       +(find.text?`<p class="on">${find.text}</p>`:`<div class="z on">${AREAS[S.site].soil[S.items.pick?1:0]}</div>`));
   },
   gear(){
-    const st=stats(),i=ui.gear,cost=rerollCost(i),kept=stashOf(i);
+    const st=stats(),i=ui.gear,cost=rerollCost(i),kept=stashOf(i),stashOn=gearTab==='stash',moreOn=gearTab==='more';
     if(!kept.includes(stashSel))stashSel=kept[0]||null;
     const g=stashOn?stashSel&&stashSel.g:S.gear[i],q=g?quality(i,g):'';
     PARTS.forEach((n,j)=>{const k=quality(j);$('gs'+j).className='slot g r'+(S.gear[j].r||0);src('gi'+j,gearPic(j,S.gear[j]));press('gs'+j,j===i);set('gq'+j,k)});
     html('stats',[['攻撃力',st.atk],['防御力',st.def],['体力',st.hp]].map(([a,v])=>`<span>${a}<b>${fmt(v)}</b></span>`).join(''));
     html('gName',g?(g.r?tier(g.r):'')+gearName(i,g):PARTS[i]+'の倉庫');
-    const u=g&&g.id!=null&&KIND[g.id].u;$('gSkill').hidden=!u||moreOn;html('gSkill',u?u[2]:'');press('gLock',S.lock[i]);press('gStash',stashOn);press('gMore',moreOn);
+    const u=g&&g.id!=null&&KIND[g.id].u;$('gSkill').hidden=!u||moreOn;html('gSkill',u?u[2]:'');press('gLock',S.lock[i]);
+    for(const b of $('gearSeg').children)b.setAttribute('aria-pressed',b.dataset.g===gearTab);
     $('stash').hidden=$('stashBtns').hidden=!stashOn;$('more').hidden=!moreOn;$('gLines').hidden=moreOn;
-    $('rollBtns').hidden=$('gearMsg').hidden=$('gLock').hidden=stashOn||moreOn;
+    $('rollBtns').hidden=$('gearMsg').hidden=stashOn||moreOn;
     if(moreOn){
       html('gName','強さの詳細');
       html('more',[['会心率',st.crit.toFixed(0)+'%'],['手数','×'+st.speed.toFixed(2)],['属性','+'+fmt(st.elem*100)+'%'],['階ごとの回復',Math.round(st.regen*100)+'%'],['自動発掘',(st.dig<100?st.dig.toFixed(2):fmt(st.dig))+'回/秒'],['鉱石の量','×'+(oreMult()<100?oreMult().toFixed(2):fmt(oreMult()))]].map(([a,v])=>`<dt class="dim">${a}</dt><dd>${v}</dd>`).join(''));
@@ -138,7 +148,7 @@ const RENDER={
     set('reroll','振り直す　鉱石'+fmt(cost));$('reroll').disabled=S.lock[i]||S.ore<cost;
     set('aim',S.aim?S.aim+'が出るまで':'1回ずつ');
     $('flame').hidden=!S.items.flame;press('flame',S.useFlame);set('flameTxt','炎 残り'+S.items.flame);
-    set('gearMsg',gearMsg);
+    set('gearMsg',gearMsg+(S.lock[i]?'固定を外すと振り直せる。':S.ore<cost?'鉱石があと'+fmt(Math.ceil(cost-S.ore))+'あれば振り直せる。':''));
   },
   pet(){
     $('hatchAll').disabled=S.eggs<1||S.pets.length>=BOX;
@@ -202,7 +212,7 @@ function render(){
   if(r&&r.got&&r.got!==lastGot)say(r.got+'を手に入れた！',15000);
   if(r&&r.open&&!r.told){r.told=1;say(r.open+'へ行けるようになった',15000)}
   lastGot=r&&r.got||'';
-  $('toast').hidden=now>=toast.until;set('toast',toast.text);
+  $('got').hidden=now>=gotEnd||ui.open&&ui.tab==='dig';$('toast').hidden=now>=toast.until;set('toast',toast.text);
   drawStrip();
 }
 
@@ -289,19 +299,19 @@ $('shop').innerHTML=Object.keys(SHOP).map(k=>`<div class="ware"><div class="slot
 
 // 中身を作り直しても、押した物にフォーカスを残す
 const refocus=(box,q)=>{render();$(box).querySelector(q)?.focus()};
-$('tabs').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.tab=b.dataset.t;layout();document.querySelector('main').scrollTop=0;render()}};
+$('tabs').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.tab=b.dataset.t;gearTab='roll';layout();document.querySelector('main').scrollTop=0;render()}};
 $('dexSeg').onclick=ev=>{const d=ev.target.dataset.d;if(d){ui.dex=d;layout();render()}};
 $('dex').onclick=ev=>{const b=ev.target.closest('button');if(b){dexSel=b.dataset.k;refocus('dex',`[data-k="${dexSel}"]`)}};
 $('toggle').onclick=()=>{ui.open=!ui.open;layout();fit();render()};
-$('digBtn').onclick=$('digMini').onclick=()=>{if(stopped)return;showFind(clickDig());render()};
+$('digBtn').onclick=()=>{if(stopped)return;showFind(clickDig());render()};
+$('digMini').onclick=()=>{if(stopped)return;const g=clickDig();showFind(g);showGot(g);render()};
 $('sites').onclick=ev=>{const b=ev.target.closest('button');if(b){S.site=+b.dataset.l;refocus('sites',`[data-l="${S.site}"]`)}};
 $('dexRare').innerHTML=[1,2,3,4,5].map(r=>`<button class="r${r}" data-r="${r}">${TIERS[r]}</button>`).join('');
 $('dexRare').onclick=ev=>{const r=+ev.target.dataset.r;if(r){dexRare=r;render()}};
 $('dexSites').onclick=ev=>{const b=ev.target.closest('button');if(b){dexArea=+b.dataset.l;refocus('dexSites',`[data-l="${dexArea}"]`)}};
 $('heroBox').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.gear=+b.dataset.i;gearMsg='';saveUi();render()}};
 $('reroll').onclick=()=>{const i=ui.gear,c=rerollTo(i,S.aim);gearMsg=S.aim&&c?c+'回振り直した。':'';render()};
-$('gStash').onclick=()=>{stashOn=!stashOn;moreOn=false;render()};
-$('gMore').onclick=()=>{moreOn=!moreOn;stashOn=false;render()};
+$('gearSeg').onclick=ev=>{const g=ev.target.dataset.g;if(g){gearTab=g;render()}};
 $('stash').onclick=ev=>{const b=ev.target.closest('button');if(b){stashSel=stashOf(ui.gear)[b.dataset.n];refocus('stash',`[data-n="${b.dataset.n}"]`)}};
 $('stow').onclick=()=>{stashSel=stow(ui.gear)||stashSel;save();render()};
 $('wear').onclick=()=>{const n=stashOf(ui.gear).indexOf(stashSel);wear(stashSel);stashSel=stashOf(ui.gear)[n]||null;save();render()};

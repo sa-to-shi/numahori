@@ -15,7 +15,7 @@ body{margin:0;background:#9fc4b4;color:var(--ink);overflow:hidden;font:15px/21px
 h2,h3,p,dl,dd{margin:0;font-weight:400}
 img{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.z,button,h3,#where,#toast{font-family:Zen,"BIZ UDPGothic",serif}
+.z,button,h3,#where,#toast,#got{font-family:Zen,"BIZ UDPGothic",serif}
 .on{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 .dim{color:var(--soft)}
 .r0{--c:#8a9a90}.r1{--c:#4fa866}.r2{--c:#efc22c}.r3{--c:#e0452f}.r4{--c:#d22f8c}.r5{--c:#17b3d1}
@@ -79,10 +79,13 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #panel:not([hidden])+#strip{border-top:3px solid var(--ink);height:135px}
 #strip canvas{display:block;width:478px;height:132px}
 #where{position:absolute;left:8px;top:4px;font-size:17px}
-#toast{position:absolute;left:8px;bottom:5px;max-width:460px;font-size:18px;color:#fff3a0}
+#notes{position:absolute;left:8px;bottom:5px;max-width:460px;font-size:18px;line-height:24px;pointer-events:none}
+#toast{color:#fff3a0}
+#got:not([hidden]){display:flex;align-items:center;gap:8px}#got .slot{flex:none;width:46px;height:46px}
 #side{position:absolute;right:0;top:0;bottom:0;width:70px;display:grid;grid-template-rows:3fr 2fr;cursor:default}
 #side button{touch-action:manipulation}
 #digMini{background:var(--lime);font-size:23px}#toggle{background:var(--pale)}
+#digMini[hidden]+#toggle{grid-row:1/3}
 
 /* 掘る */
 #digger{right:14px;bottom:-10px;height:88%;max-height:330px;transform-origin:50% 100%}
@@ -102,6 +105,7 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #stats b{font:400 24px/28px Zen,serif;margin-left:7px}
 .gh{display:flex;align-items:center;gap:10px;min-height:32px;white-space:nowrap}
 #gName{font-size:19px}
+#gearSeg{display:flex;gap:3px}#gearSeg button{height:32px;padding:0 11px;background:var(--mid)}#gearSeg [aria-pressed=true]{background:var(--ink);color:#fff}
 #gSkill{margin-bottom:3px;border-left:5px solid #17b3d1;padding-left:8px}
 .ln{display:grid;grid-template-columns:86px 1fr 104px;align-items:center;gap:10px;height:20px}
 .ln span:last-child{text-align:right}
@@ -183,14 +187,14 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
         <div class="scene" id="heroBox"><img id="hero" alt=""><div id="stats" class="on"></div></div>
         <div class="pad" id="gearCard">
           <div class="gh"><span id="gName" class="z"></span><span style="flex:1"></span>
-            <button class="check" id="gLock"><i></i>固定</button><button class="check" id="gStash"><i></i>倉庫</button><button class="check" id="gMore"><i></i>詳細</button></div>
+            <div id="gearSeg"><button data-g="roll">振り直し</button><button data-g="stash">倉庫</button><button data-g="more">詳細</button></div></div>
           <p id="gSkill" hidden></p>
           <div id="stash" aria-label="倉庫" hidden></div>
           <dl id="more" hidden></dl>
           <div id="gLines"></div>
           <div class="row" id="stashBtns" style="margin-top:8px" hidden><button class="act" id="stow">今の装備をしまう</button><button class="btn" id="wear">着ける</button><button class="btn" id="scrap">捨てる</button></div>
           <div class="row" id="rollBtns" style="margin-top:8px"><button class="act" id="reroll"></button>
-            <button class="btn" id="aim"></button><button class="check" id="flame"><i></i><span id="flameTxt"></span></button></div>
+            <button class="btn" id="aim"></button><button class="check" id="flame"><i></i><span id="flameTxt"></span></button><button class="check" id="gLock"><i></i>固定</button></div>
           <p id="gearMsg" class="dim" role="status"></p>
         </div>
       </section>
@@ -245,7 +249,7 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
   <div id="strip">
     <canvas id="diveView" width="956" height="264" aria-hidden="true"></canvas>
     <span id="where" class="on"></span>
-    <span id="toast" class="on" role="status" hidden></span>
+    <div id="notes" class="on" role="status"><div id="got" hidden></div><div id="toast" hidden></div></div>
     <div id="side"><button id="digMini">掘る</button><button id="toggle"></button></div>
   </div>
 </div>
