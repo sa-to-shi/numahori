@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沼掘りクロニクル</title>
+<!-- 題字: Zen Antique (SIL Open Font License 1.1 https://openfontlicense.org) から使う字だけを切り出して埋め込み。絵の出どころは「設定」の画面に書いてある -->
+<style>
+/*FONT*/
+:root{--ink:#10261f;--pale:#e3f0dc;--mid:#bfd8bd;--lime:#cfe04a;--red:#d63a2c;--soft:#48655a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#9fc4b4;color:var(--ink);overflow:hidden;font:15px/21px "BIZ UDPGothic",Meiryo,sans-serif}
+h2,h3,p,dl,dd{margin:0;font-weight:400}
+img{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.z,button,h3,#where,#toast{font-family:Zen,"BIZ UDPGothic",serif}
+.on{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.dim{color:var(--soft)}
+.r0{--c:#8a9a90}.r1{--c:#4fa866}.r2{--c:#efc22c}.r3{--c:#e0452f}.r4{--c:#d22f8c}.r5{--c:#17b3d1}
+.tier{display:inline-block;background:var(--c);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;padding:0 7px;margin-right:7px}
+
+#app{position:absolute;bottom:0;left:50%;width:560px;margin-left:-280px;display:flex;flex-direction:column;justify-content:flex-end;border:6px solid var(--ink);background:var(--pale)}
+.host #app{left:0;margin:0}
+#panel{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+
+button{font-size:16px;line-height:1.2;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.go{background:var(--lime);font-size:28px;min-height:60px;clip-path:polygon(5% 0,100% 0,100% 100%,0 100%,2% 46%)}
+.go:hover:not(:disabled),.act:hover:not(:disabled){background:#dcec62}
+.act,.btn{min-height:36px;padding:4px 14px;background:var(--lime)}
+.btn{background:var(--mid)}.btn:hover:not(:disabled){background:#d0e5cc}
+.go:disabled,.act:disabled,.btn:disabled{background:#d3e0cf;color:#6f8379}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.check{display:inline-flex;align-items:center;gap:6px;min-height:30px}
+.check i{width:18px;height:18px;border:3px solid var(--ink)}
+.check[aria-pressed=true] i{background:var(--ink);box-shadow:inset 0 0 0 2px var(--lime)}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{font-size:18px;width:32px;height:32px}
+.step output{font-size:21px;min-width:96px;text-align:center}
+.bar{height:9px;background:var(--ink);padding:2px}
+.bar i{display:block;height:100%;background:#7cc24a}
+.bar.hot i{background:#efc22c}
+
+/* 道具の絵。元の絵の黒い背景をそのまま使い、縁の色で良さを示す */
+.slot{position:relative;display:block;background:#000;border:3px solid var(--c,var(--ink));overflow:hidden}
+.slot img{width:100%;height:100%;object-fit:contain}
+.slot.pet{background:var(--mid)}
+button.slot[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0}
+.slot .n{position:absolute;right:3px;bottom:0;font-size:17px;line-height:20px}
+.no img{filter:brightness(0) opacity(.45)!important}.slot.no{background:var(--mid)}.slot.no:not(.pet) img{display:none}.zero img{opacity:.35;filter:grayscale(1)}
+
+/* 上の端。つかむと窓が動く。絵の上に重なる */
+#grip{position:absolute;z-index:3;left:0;right:0;top:0;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;font-size:20px;pointer-events:none}
+.host #grip{pointer-events:auto}
+#money small{font-size:14px;margin-right:6px}
+#winBtns{display:flex;gap:4px}#winBtns button{width:34px;height:34px;font-size:20px;pointer-events:auto}
+
+main{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--ink) var(--mid)}
+section{min-height:100%;display:flex;flex-direction:column}
+.scene{position:relative;flex:1 0 250px;background:center/cover;overflow:hidden;border-bottom:3px solid var(--ink)}
+.scene>*{position:absolute}
+.pad{padding:12px 16px}#gearCard{padding-block:8px}
+
+nav{display:flex;flex:none;height:68px;padding:0 4px}
+nav button{flex:1;font:14px/18px "BIZ UDPGothic",Meiryo,sans-serif;padding-top:3px}
+nav img{height:42px;max-width:60px;object-fit:contain;margin:0 auto}
+nav [aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* 行き先。風景画を縦に切って並べる */
+.sites{display:flex;height:80px;flex:none;border-bottom:3px solid var(--ink);background:var(--ink);gap:3px}
+.sites button{flex:1;min-width:0;background:center/cover;display:flex;align-items:end;padding:0 0 4px 5px;font-size:15px;white-space:nowrap}
+.sites [aria-pressed=true]{flex:2;font-size:24px;padding-left:9px}
+
+/* 戦いの帯 */
+#strip{position:relative;flex:none;height:132px;cursor:grab;user-select:none;overflow:hidden}
+#panel:not([hidden])+#strip{border-top:3px solid var(--ink);height:135px}
+#strip canvas{display:block;width:478px;height:132px}
+#where{position:absolute;left:8px;top:4px;font-size:17px}
+#toast{position:absolute;left:8px;bottom:5px;max-width:460px;font-size:18px;color:#fff3a0}
+#side{position:absolute;right:0;top:0;bottom:0;width:70px;display:grid;grid-template-rows:3fr 2fr;cursor:default}
+#side button{touch-action:manipulation}
+#digMini{background:var(--lime);font-size:23px}#toggle{background:var(--pale)}
+
+/* 掘る */
+#digger{right:14px;bottom:-10px;height:88%;max-height:330px;transform-origin:50% 100%}
+#find{left:16px;bottom:16px;width:270px}
+#find .slot{width:74px;height:74px;margin-bottom:8px}
+#find .z{font-size:25px;line-height:30px}
+#rates{display:flex;justify-content:space-between;padding:12px 14px 0;font-size:14px;white-space:nowrap}
+#rates b{font:400 17px/24px Zen,serif;margin-left:4px}
+#rates i{display:inline-block;width:11px;height:11px;background:var(--c);margin-right:5px}
+#digBtn{margin:12px 0 12px 16px;touch-action:manipulation;font-size:34px;min-height:68px}
+
+/* 装備 */
+#t-gear .scene{flex-basis:266px}
+#hero{left:50%;bottom:0;height:232px;margin-left:-86px}
+.g{width:60px;height:60px}
+#stats{left:16px;right:16px;bottom:6px;display:flex;justify-content:space-between;pointer-events:none}
+#stats b{font:400 24px/28px Zen,serif;margin-left:7px}
+.gh{display:flex;align-items:center;gap:10px;min-height:32px;white-space:nowrap}
+#gName{font-size:19px}
+#gSkill{margin-bottom:3px;border-left:5px solid #17b3d1;padding-left:8px}
+.ln{display:grid;grid-template-columns:86px 1fr 104px;align-items:center;gap:10px;height:20px}
+.ln span:last-child{text-align:right}
+#more{display:grid;grid-template-columns:repeat(2,auto 1fr);gap:3px 14px}
+#more dd{text-align:right}#more dd:nth-of-type(odd){margin-right:16px}
+#gearMsg{min-height:21px}
+#stash{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:3px 0 5px;max-height:104px;overflow-y:auto;scrollbar-width:thin}
+#stash .slot{height:48px}
+
+/* ペット */
+#t-pet .scene{flex:0 0 184px}
+#crew{inset:0 6px 0 6px;display:grid;grid-template-columns:repeat(3,1fr);align-items:end}
+#crew button{height:142px;padding-bottom:6px}#crew img{height:100%;width:100%;object-fit:contain;object-position:50% 100%}
+#crew [aria-pressed=true]{border-bottom:5px solid var(--lime)}
+#petCard{min-height:122px;padding:9px 16px 6px}
+#petCard .z{font-size:22px;line-height:28px}
+#box{flex:1 1 104px;min-height:104px;overflow-y:auto;display:grid;grid-template-columns:repeat(10,1fr);grid-auto-rows:46px;gap:4px;padding:3px 16px;align-content:start;scrollbar-width:thin}
+#box .in::after{content:"";position:absolute;left:0;top:0;border:7px solid var(--ink);border-right-color:transparent;border-bottom-color:transparent}
+#petMsg{flex:1;text-align:right}
+
+/* 潜る */
+#boss{right:0;bottom:-10px;width:400px;height:94%;object-fit:contain;object-position:100% 100%}
+#floor{left:14px;top:46px;line-height:1;font-size:32px}#floor b{font-weight:400;font-size:98px;letter-spacing:-5px;margin-right:12px}
+#foe{left:18px;bottom:14px;font-size:32px;line-height:38px}
+#diveMsg{left:18px;bottom:16px;width:290px}
+#ctl{display:grid;grid-template-columns:1fr 196px;align-items:center;padding:12px 0 12px 16px}
+#lap{margin-bottom:4px}
+
+/* 工房 */
+#t-shop .scene{flex-basis:130px}
+.ware{display:grid;grid-template-columns:50px 1fr 104px 150px;gap:14px;align-items:center;padding:4px 16px;white-space:nowrap}
+.ware .slot{width:50px;height:50px}
+.ware .z{font-size:20px}
+
+/* 図鑑 */
+#t-dex .scene{flex-basis:210px}
+#dexPic{right:20px;bottom:0;height:84%;max-width:250px;object-fit:contain;object-position:50% 100%}
+#dexPic.icon{height:112px;bottom:26px;border:3px solid var(--ink)}
+#dexName{left:18px;bottom:14px;width:280px;font-size:27px;line-height:32px}
+#dexText{padding:9px 16px 3px;min-height:76px}
+#dexSeg{display:flex;gap:3px}#dexSeg .btn{flex:1}
+#dexSeg [aria-pressed=true]{background:var(--ink);color:#fff}
+#t-dex .sites{height:40px;border:0;margin-top:3px}#t-dex .sites button{font-size:13px;padding-bottom:2px}#t-dex .sites [aria-pressed=true]{font-size:19px}
+#dexRare{display:flex;gap:3px;margin-top:3px}
+#dexRare button{flex:1;height:32px;border-bottom:5px solid var(--c)}#dexRare [aria-pressed=true]{background:var(--c);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+#dex{display:grid;grid-template-columns:repeat(var(--k,5),1fr);gap:6px;padding:8px 16px 10px}
+#dex .slot{height:62px}
+
+/* 設定 */
+#t-set{padding-top:40px}
+#t-set>div{padding:12px 16px;border-bottom:3px solid var(--mid)}
+#t-set h3{font-size:22px;line-height:28px;margin-bottom:4px}
+#t-set p{margin:4px 0}
+
+dialog{border:6px solid var(--ink);background:var(--pale);color:var(--ink);padding:18px 20px 0;width:420px;max-width:none}
+dialog::backdrop{background:rgb(16 38 31/.7)}
+dialog h3{font-size:23px;line-height:30px;margin-bottom:8px}
+dialog table{width:100%;border-collapse:collapse}
+dialog td{padding:3px 0}dialog td+td{text-align:right;font-family:Zen,serif;font-size:18px}
+dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="panel">
+    <header id="grip"><h2 id="title" class="sr"></h2>
+      <span id="money" class="z on"></span>
+      <span id="winBtns" hidden><button class="on" id="wMin" aria-label="最小化">＿</button><button class="on" id="wQuit" aria-label="終了">×</button></span>
+    </header>
+    <main>
+      <section id="t-dig">
+        <div class="scene" id="digScene"><img id="digger" alt=""><div id="find"></div></div>
+        <div class="sites" id="sites" aria-label="掘る沼"></div>
+        <div id="rates" aria-label="現在の確率"></div>
+        <button class="go" id="digBtn">掘る</button>
+      </section>
+
+      <section id="t-gear" hidden>
+        <div class="scene" id="heroBox"><img id="hero" alt=""><div id="stats" class="on"></div></div>
+        <div class="pad" id="gearCard">
+          <div class="gh"><span id="gName" class="z"></span><span style="flex:1"></span>
+            <button class="check" id="gLock"><i></i>固定</button><button class="check" id="gStash"><i></i>倉庫</button><button class="check" id="gMore"><i></i>詳細</button></div>
+          <p id="gSkill" hidden></p>
+          <div id="stash" aria-label="倉庫" hidden></div>
+          <dl id="more" hidden></dl>
+          <div id="gLines"></div>
+          <div class="row" id="stashBtns" style="margin-top:8px" hidden><button class="act" id="stow">今の装備をしまう</button><button class="btn" id="wear">着ける</button><button class="btn" id="scrap">捨てる</button></div>
+          <div class="row" id="rollBtns" style="margin-top:8px"><button class="act" id="reroll"></button>
+            <button class="btn" id="aim"></button><button class="check" id="flame"><i></i><span id="flameTxt"></span></button></div>
+          <p id="gearMsg" class="dim" role="status"></p>
+        </div>
+      </section>
+
+      <section id="t-pet" hidden>
+        <div class="scene" id="petScene"><div id="crew"></div></div>
+        <div id="petCard"></div>
+        <div id="box"></div>
+        <div class="row pad" style="padding-block:8px"><button class="act" id="hatchAll">かえす</button><button class="act" id="hatchMerge">全部かえして合成</button><button class="btn" id="mergeAll">まとめて合成</button><p id="petMsg" class="dim" role="status"></p></div>
+      </section>
+
+      <section id="t-dive" hidden>
+        <div class="scene" id="diveScene"><img id="boss" alt=""><div id="floor" class="z on"></div><div id="foe" class="z on"></div><p id="diveMsg" class="on"></p></div>
+        <div class="sites" id="nodes" aria-label="潜る沼"></div>
+        <div id="ctl"><div>
+          <div class="step" id="lap"><button data-d="-1" aria-label="前の周">◀</button><output id="lapN" class="z"></output><button data-d="1" aria-label="次の周">▶</button></div>
+          <div class="dim">帰る階</div><div class="step" id="goal" style="margin-left:-8px"><button data-d="-1" aria-label="浅くする">◀</button><output id="goalN" class="z"></output><button data-d="1" aria-label="深くする">▶</button></div></div>
+          <button class="go" id="diveBtn"></button></div>
+      </section>
+
+      <section id="t-shop" hidden>
+        <div class="scene" id="shopScene"></div>
+        <div id="shop" style="padding-top:6px"></div>
+        <div class="pad" style="padding-block:6px 10px"><button class="btn" id="buyAll" style="width:100%">安い順に買えるだけ</button></div>
+      </section>
+
+      <section id="t-dex" hidden>
+        <div class="scene" id="dexScene"><img id="dexPic" alt=""><div id="dexName" class="z on"></div></div>
+        <p id="dexText"></p>
+        <div id="dexSeg"><button class="btn" data-d="relic">発掘装備</button><button class="btn" data-d="drop">固有品</button><button class="btn" data-d="pet">ペット</button><button class="btn" data-d="boss">ボス</button></div>
+        <div class="sites" id="dexSites" aria-label="沼"></div>
+        <div id="dexRare" aria-label="レア度"></div>
+        <div id="dex"></div>
+      </section>
+
+      <section id="t-set" hidden>
+        <div><h3>大きさ</h3>
+          <div class="row"><span class="step" id="size"><button data-d="-.1" aria-label="小さく">－</button><output id="sizeN" class="z"></output><button data-d=".1" aria-label="大きく">＋</button></span>
+          <button class="btn" id="size1">元の大きさ</button></div>
+          <div id="appSet" hidden><p class="dim">窓の端をつかんでも変えられる。横で全体の大きさ、縦で高さが変わる。</p><button class="check" id="top"><i></i>いつも手前に表示</button></div>
+        </div>
+        <div><h3>セーブ</h3><p id="saveMsg"></p>
+          <div class="row"><button class="act" id="export">書き出す</button><button class="btn" id="import">読み込む</button><input type="file" id="file" accept=".json,application/json" hidden></div></div>
+        <div><h3>最初から</h3><button class="btn" id="reset">データを消す</button></div>
+        <div><h3>版</h3><p id="ver"></p></div>
+        <div><h3>絵と文字</h3><p class="dim">怪物の一部: Ancient Beast（CC BY-SA 4.0、github.com/FreezingMoon/AncientBeast）<br>ほかの絵: Battle for Wesnoth（GNU GPL v2 以降ほか、github.com/wesnoth/wesnoth）<br>明るさ、色、大きさ、切り抜きを変えて使っている。<br>題字: Zen Antique（SIL OFL 1.1）<br>作者の一覧と元の絵、プログラム（GNU GPL v3 以降）: github.com/sa-to-shi/numahori</p></div>
+      </section>
+    </main>
+    <nav id="tabs"></nav>
+  </div>
+
+  <div id="strip">
+    <canvas id="diveView" width="956" height="264" aria-hidden="true"></canvas>
+    <span id="where" class="on"></span>
+    <span id="toast" class="on" role="status" hidden></span>
+    <div id="side"><button id="digMini">掘る</button><button id="toggle"></button></div>
+  </div>
+</div>
+
+<dialog id="off">
+  <h3 id="offT"></h3>
+  <table><tbody id="offB"></tbody></table>
+  <button class="go" id="offClose">受け取る</button>
+</dialog>

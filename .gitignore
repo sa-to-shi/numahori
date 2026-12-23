@@ -1,0 +1,17 @@
+# 公開する物だけを挙げる
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/CREDITS.md
+!/test.js
+!/app
+!/開発
+/開発/*
+!/開発/src
+!/開発/font
+/開発/font/dot.woff2
+/開発/font/DotGothic16.ttf
+/開発/font/OFL.txt
+/開発/src/t.html
+# 元の絵は、使っている物だけを release.sh が足す
