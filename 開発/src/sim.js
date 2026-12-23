@@ -9,7 +9,7 @@ for(let min=1;min<=days*1440;min++){
   const want=min<20?.45:min<120?.5:.6;
   for(let i=0;i<6;i++){let n=0;while(q(i)<want&&n++<200&&G.rerollCost(i)<G.S.ore/5){G.S.lock[i]=false;G.S.useFlame=true;if(!G.reroll(i))break}}
   if(min>5)G.buyAll();
-  G.hatchMerge();const v=x=>(x.atk+x.def+x.spd)*(1+.3*x.evo)*[1,1.2,1.5,2,3][x.r];
+  G.hatchMerge();const v=x=>(x.atk+x.def+x.spd)*(1+.3*x.evo)*[1,1.3,1.8,2.6,4,6][x.r];
   G.S.party=G.S.pets.slice().sort((x,y)=>v(y)-v(x)).slice(0,3).map(p=>p.id);while(G.S.pets.length&&G.evolve(G.S.pets.find(p=>p.id===G.S.party[0])));G.touch();
   if(marks.includes(min)){const s=G.S,st=G.stats(),f=G.fmt;console.log(min+'分',G.AREAS[Math.floor((s.best-1)/100)%8]?.n,((s.best-1)%100)+1+'階','loops',s.loops,'ore',f(s.ore),'atk',f(st.atk),'def',f(st.def),'hp',f(st.hp),'dig',st.dig.toFixed(2),'着用',s.gear.map(g=>g.r||0).join(''),'発掘',s.relics.filter(x=>x).length,'店',Object.values(s.shop).join('/'),Object.values(s.items).join(','))}
 }

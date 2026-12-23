@@ -96,19 +96,19 @@ assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7
  on('名を消す面');G.S.diving=true;G.stats().crit=100;G.S.run={loop:0,f:3,hp:1e6,ore:0,eggs:0,foes:[{t:'m',k:0,hp:1e9,max:1e9,atk:0}]};G.diveRound();assert(1e9-G.S.run.foes[0].hp>G.stats().atk*2.5/1.5);
  on('禁書の栞');G.S.ore=0;G.S.run={loop:0,f:3,hp:0,ore:100,eggs:4,foes:[]};G.endRun('lose');assert.equal(G.S.ore,100)}
 
-// ペット: 個体値は0〜31、合成で下がらない、上限を超えない、同行中の3匹は消えない
+// ペット: 元の数値は0〜31（レア度1つごとに最低値が5上がる）、合成で下がらない、上限を超えない、同行中の3匹は消えない
 G.S=G.newState();
-for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());assert.equal(G.S.pets.length,60);const a=[...G.S.party];assert.equal(a.length,3);G.mergeAll();assert(a.every(id=>G.S.pets.some(p=>p.id===id)));assert(G.S.pets.length<=7)}
-assert(G.S.pets.every(p=>p.atk<=31&&p.def<=31&&p.spd<=31&&p.sp<5));
+for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());assert.equal(G.S.pets.length,60);const a=[...G.S.party];assert.equal(a.length,3);G.mergeAll();assert(a.every(id=>G.S.pets.some(p=>p.id===id)));assert(G.S.pets.length<=12)}
+assert(G.S.pets.every(p=>p.atk<=31&&p.def<=31&&p.spd<=31&&G.SPECIES[p.sp].a===0));
 const out=G.S.pets.find(p=>!G.S.party.includes(p.id));assert(!G.toggleParty(out));G.toggleParty(G.S.pets.find(p=>G.S.party.includes(p.id)));assert(G.toggleParty(out));
 G.S.items.seed=5;G.S.loops=7;for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());G.mergeAll()}
-assert(G.S.pets.every(p=>p.atk<=36)&&G.S.pets.some(p=>p.atk>31)&&G.S.dex.every(d=>d.e===0));
-// ペットのレア度: 掘る時と同じ確率（LRは無い）。合成で良い方を引き継ぐ。強さに掛かる
-G.S=G.newState();const tc=[0,0,0,0,0];G.S.items.stone=18;G.touch();for(let i=0;i<1e6;i++)tc[G.rollTier()]++;near(tc[1]/1e6,.05,.03,'ペットR');near(tc[2]/1e6,.005,.07,'ペットSR');near(tc[3]/1e6,.003,.12,'ペットSSR');assert.equal(tc.length,5);G.S.items.stone=0;
+assert(G.S.pets.every(p=>p.atk<=36)&&G.S.pets.some(p=>p.atk>31)&&G.S.dex.every((d,i)=>d.e===0||G.SPECIES[i].r>1));for(const p of G.S.pets)assert(p.r===G.SPECIES[p.sp].r&&[p.atk,p.def,p.spd].every(v=>v>=p.r*5));
+// ペットのレア度: 掘る時と同じ確率。合成で良い方を引き継ぐ。強さに掛かる
+G.S=G.newState();const tc=[0,0,0,0,0,0];G.S.items.stone=18;G.touch();for(let i=0;i<1e6;i++)tc[G.rollTier()]++;near(tc[1]/1e6,.05,.03,'ペットR');near(tc[2]/1e6,.005,.07,'ペットSR');near(tc[3]/1e6,.003,.12,'ペットSSR');near(tc[5]/1e6,.0005,.3,'ペットLR');assert.equal(tc.length,6);G.S.items.stone=0;
 const pet=(id,r)=>({id,sp:0,atk:31,def:31,spd:31,evo:0,shiny:false,r});
 G.S.gear.forEach(g=>{g.atk=0});G.S.pets=[pet(1,0),pet(2,4)];G.S.party=[1];G.touch();near(G.stats().atk,10,1e-9,'N');
-G.S.lock=[];G.mergeAll();assert.equal(G.S.pets.length,1);assert.equal(G.S.pets[0].r,4);near(G.stats().atk,20,1e-9,'UR');assert.equal(G.S.dex[0].r,4);
-G.S=G.newState();G.S.loops=7;G.S.eggs=5000;assert.equal(G.hatchMerge(),5000);assert(G.S.eggs===0&&G.S.pets.length<=17);
+G.S.lock=[];G.mergeAll();assert.equal(G.S.pets.length,1);assert.equal(G.S.pets[0].r,4);near(G.stats().atk,25,1e-9,'UR');assert.equal(G.S.dex[0].r,4);
+G.S=G.newState();G.S.loops=7;G.S.eggs=5000;assert.equal(G.hatchMerge(),5000);assert(G.S.eggs===0&&G.S.pets.length<=59);
 
 // 敗北で半分失う。帰還なら全部残る
 for(const [how,k] of [['lose',.5],['back',1]]){G.S=G.newState();G.S.ore=0;G.S.eggs=0;G.S.run={loop:0,f:3,hp:0,ore:100,eggs:4,foes:[]};G.endRun(how);assert.equal(G.S.ore,100*k);assert.equal(G.S.eggs,4*k)}
@@ -120,6 +120,8 @@ assert.equal(line(5).replace(/\d/g,''),'e,e,e');assert.equal(line(10),'e0,e1,b0'
 // 固有ドロップ率: ボスも強敵も0.03%
 G.S=G.newState();G.S.diving=true;G.S.gear[0].atk=1e9;G.S.gear[0].hp=1e9;G.S.goal=10;G.touch();const b0=G.tally.items.gear||0,k0=(G.tally.boss+G.tally.elite)*.0003;for(let i=0;i<20;i++)G.advance(9e9);
 near((G.tally.items.gear||0)-b0,(G.tally.boss+G.tally.elite)*.0003-k0,.15,'固有ドロップ');
+// 更新でペットの種類が増えた時も同じ。どの沼にもNからLRまでいる。前のセーブのペットは、種類のレア度まで上がる
+{const o=JSON.parse(JSON.stringify(G.newState()));o.dex.length=15;o.dex[3]={e:1,s:true,r:2};o.pets=[{id:1,sp:2,atk:9,def:9,spd:9,evo:0,shiny:false,r:0},{id:2,sp:0,atk:9,def:9,spd:9,evo:0,shiny:false,r:4}];const l=G.loadState(JSON.stringify(o));assert.equal(l.dex.length,59);assert.deepEqual(l.pets.map(p=>p.r),[2,4]);assert.deepEqual(l.dex[3],{e:1,s:true,r:2});assert.equal(l.dex[58].e,-1);for(let a=0;a<8;a++)assert.equal(new Set(G.SPECIES.filter(s=>s.a===a).map(s=>s.r)).size,6);const n=G.SPECIES.flatMap(s=>s.names);assert.equal(new Set(n).size,177)}
 // 更新で種類が増えた時: 前のセーブの分は残り、増えた分は0で始まる
 {const o=JSON.parse(JSON.stringify(G.S)),n=o.relics.pop(),l=G.loadState(JSON.stringify(o));assert.equal(l.relics.length,218);assert.equal(l.relics[0],G.S.relics[0]);assert.equal(l.relics[217],0)}
 // ボーナス鉱石タイム: 平均10分に1回、30秒。細かく進めても留守でまとめても同じ割合。倍率は5〜50倍で、大きいほど出にくい

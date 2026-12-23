@@ -58,26 +58,70 @@ const LV_STAT=['atk','hp','def','crit','dig','ore'], LV_UP=[0,.005,.02,.05,.1,.2
 const relicLv=n=>n?Math.floor(Math.log2(n))+1:0;
 const lvUp=k=>LV_UP[k.r]*(k.p===3?20:1);                 // 会心率だけは%で足す
 
-// ペットのレア度。生まれる確率は掘る時と同じ rates() を使い、個体値と特技の効きに掛かる
-const TIER_MUL=[1,1.2,1.5,2,3];
 const IVS=['atk','def','spd'], IV_NAME={atk:'攻撃',def:'防御',spd:'素早さ'};
-// a=どの沼まで開くと生まれるか m=個体値の効き t=特技（個体値が31で書いてある値になる）
+// セーブは種類を番号で覚えているので、足す時は必ず一番後ろに足す。
+// どの沼にも N から LR までいる。レア度を掘る時と同じ rates() で決めてから、そのレア度の種類を選ぶ
+// a=どの沼まで開くと生まれるか r=レア度 m=個体値の効き t=特技（個体値が31で書いてある値になる）
 const SPECIES=[
-  {a:0,names:['ヌマブタ','ドロブタ','オオヌシイノシシ'],m:{atk:1,def:1,spd:1},t:['ore',.1]},
-  {a:0,names:['イシガメ','ヨロイガメ','ガンバンガメ'],m:{atk:.8,def:1.4,spd:.8},t:['def',.1]},
-  {a:0,names:['アカリイモリ','ホムライモリ','エンリュウ'],m:{atk:1.3,def:.8,spd:.9},t:['elem',.1]},
-  {a:0,names:['アシタカ','カマタカ','アラシワシ'],m:{atk:.9,def:.8,spd:1.3},t:['dig',.1]},
-  {a:0,names:['ドロナマズ','オオナマズ','ジナラシ'],m:{atk:1.2,def:1.1,spd:.7},t:['hp',.15]},
-  {a:1,names:['シオマネキ','ハサミガシラ','ダイカイコウ'],m:{atk:1.4,def:1.2,spd:.6},t:['atk',.15]},
-  {a:1,names:['カサイカ','オボロイカ','ダイオウイカ'],m:{atk:.7,def:1.2,spd:1.2},t:['regen',.05]},
-  {a:2,names:['ホノオネコ','カザンネコ','ヤマヤキ'],m:{atk:1.6,def:.8,spd:1},t:['elem',.25]},
-  {a:2,names:['ヤケトンボ','オニヤケトンボ','ジゴクトンボ'],m:{atk:1.2,def:.6,spd:1.6},t:['dig',.2]},
-  {a:3,names:['ユキウサギ','ツララウサギ','フブキウサギ'],m:{atk:.8,def:1.1,spd:1.6},t:['egg',.3]},
-  {a:3,names:['シモイタチ','ユキイタチ','ハクギンイタチ'],m:{atk:1.5,def:1,spd:1.2},t:['crit',6]},
-  {a:4,names:['テツアリ','ハガネアリ','ジュウオウアリ'],m:{atk:1.7,def:1.3,spd:.7},t:['atk',.25]},
-  {a:5,names:['ホネガラス','シロガラス','ヨミガラス'],m:{atk:1.3,def:.9,spd:1.7},t:['hp',.3]},
-  {a:6,names:['ホシネコ','ナガレネコ','ギンガネコ'],m:{atk:1.5,def:1.4,spd:1.2},t:['ore',.4]},
-  {a:7,names:['ヒトツメ','オオヒトツメ','センリガン'],m:{atk:1.6,def:1.6,spd:1.6},t:['all',.25]},
+  {a:0,r:0,names:['ヌマブタ','ドロブタ','オオヌシイノシシ'],m:{atk:1,def:1,spd:1},t:['ore',.1]},
+  {a:0,r:0,names:['イシガメ','ヨロイガメ','ガンバンガメ'],m:{atk:.8,def:1.4,spd:.8},t:['def',.1]},
+  {a:0,r:2,names:['アカリイモリ','ホムライモリ','エンリュウ'],m:{atk:1.3,def:.8,spd:.9},t:['elem',.1]},
+  {a:0,r:1,names:['アシタカ','カマタカ','アラシワシ'],m:{atk:.9,def:.8,spd:1.3},t:['dig',.1]},
+  {a:0,r:1,names:['ドロナマズ','オオナマズ','ジナラシ'],m:{atk:1.2,def:1.1,spd:.7},t:['hp',.15]},
+  {a:1,r:0,names:['シオマネキ','ハサミガシラ','ダイカイコウ'],m:{atk:1.4,def:1.2,spd:.6},t:['atk',.15]},
+  {a:1,r:1,names:['カサイカ','オボロイカ','ダイオウイカ'],m:{atk:.7,def:1.2,spd:1.2},t:['regen',.05]},
+  {a:2,r:1,names:['ホノオネコ','カザンネコ','ヤマヤキ'],m:{atk:1.6,def:.8,spd:1},t:['elem',.25]},
+  {a:2,r:0,names:['ヤケトンボ','オニヤケトンボ','ジゴクトンボ'],m:{atk:1.2,def:.6,spd:1.6},t:['dig',.2]},
+  {a:3,r:0,names:['ユキウサギ','ツララウサギ','フブキウサギ'],m:{atk:.8,def:1.1,spd:1.6},t:['egg',.3]},
+  {a:3,r:1,names:['シモイタチ','ユキイタチ','ハクギンイタチ'],m:{atk:1.5,def:1,spd:1.2},t:['crit',6]},
+  {a:4,r:0,names:['テツアリ','ハガネアリ','ジュウオウアリ'],m:{atk:1.7,def:1.3,spd:.7},t:['atk',.25]},
+  {a:5,r:0,names:['ホネガラス','シロガラス','ヨミガラス'],m:{atk:1.3,def:.9,spd:1.7},t:['hp',.3]},
+  {a:6,r:0,names:['ホシネコ','ナガレネコ','ギンガネコ'],m:{atk:1.5,def:1.4,spd:1.2},t:['ore',.4]},
+  {a:7,r:1,names:['ヒトツメ','オオヒトツメ','センリガン'],m:{atk:1.6,def:1.6,spd:1.6},t:['all',.25]},
+  {a:0,r:0,names:['ヨイコウモリ','ヤミコウモリ','オオヤミコウモリ'],m:{atk:1.1,def:.7,spd:1.4},t:['crit',3]},
+  {a:0,r:0,names:['ドロネズミ','ドブネズミ','ヌマノオオネズミ'],m:{atk:.9,def:.9,spd:1.3},t:['egg',.1]},
+  {a:0,r:3,names:['コケジシ','モリジシ','ヌマジシ'],m:{atk:1.2,def:1,spd:1.1},t:['dig',.12]},
+  {a:0,r:4,names:['ミズヘビ','ミズチ','ヌマミズチ'],m:{atk:1.2,def:1.3,spd:.8},t:['hp',.15]},
+  {a:0,r:5,names:['ヌマヒリュウ','ミドリヒリュウ','ヌマリュウオウ'],m:{atk:1.2,def:1.1,spd:1.2},t:['all',.08]},
+  {a:1,r:0,names:['キバウオ','ヨロイキバウオ','オオキバヌシ'],m:{atk:1.5,def:1,spd:.8},t:['crit',4]},
+  {a:1,r:2,names:['シオウマ','シラナミウマ','ナミノリウマ'],m:{atk:1,def:1.1,spd:1.4},t:['def',.15]},
+  {a:1,r:3,names:['タツノコ','シオタツ','ウミタツ'],m:{atk:1.1,def:1.2,spd:1.2},t:['ore',.15]},
+  {a:1,r:4,names:['シオガメ','オオシオガメ','ホウライガメ'],m:{atk:1,def:1.8,spd:.7},t:['hp',.2]},
+  {a:1,r:5,names:['ウミヘビ','オオウミヘビ','リュウグウヌシ'],m:{atk:1.5,def:1.2,spd:1},t:['all',.1]},
+  {a:2,r:0,names:['ヒアリ','ホムラアリ','ゴウカアリ'],m:{atk:1.5,def:1.1,spd:.8},t:['atk',.2]},
+  {a:2,r:2,names:['アカゲウマ','ヒノウマ','ゴウエンウマ'],m:{atk:1.1,def:1,spd:1.4},t:['hp',.2]},
+  {a:2,r:3,names:['トケイワ','ヨウガンジュウ','マグマジュウ'],m:{atk:1.6,def:1.3,spd:.6},t:['elem',.25]},
+  {a:2,r:4,names:['ヒノトリ','ホムラドリ','フシチョウ'],m:{atk:1.3,def:.8,spd:1.5},t:['regen',.06]},
+  {a:2,r:5,names:['カザンガメ','ヨウガンガメ','カコウヌシ'],m:{atk:1.3,def:2,spd:.6},t:['all',.12]},
+  {a:3,r:0,names:['シモグモ','コオリグモ','フブキグモ'],m:{atk:1.2,def:1,spd:1.4},t:['dig',.2]},
+  {a:3,r:2,names:['ユキグマ','ツララグマ','ヒョウガグマ'],m:{atk:1.3,def:1.6,spd:.7},t:['def',.25]},
+  {a:3,r:3,names:['ユキザル','ツララザル','フブキザル'],m:{atk:1.7,def:1.2,spd:.8},t:['atk',.25]},
+  {a:3,r:4,names:['コオリオオカミ','ツララオオカミ','フブキオオカミ'],m:{atk:1.5,def:1,spd:1.3},t:['crit',6]},
+  {a:3,r:5,names:['コオリヅノ','ツララヅノ','ヒムロヌシ'],m:{atk:1.4,def:1.2,spd:1.4},t:['all',.15]},
+  {a:4,r:0,names:['サビネズミ','テツネズミ','ハガネネズミ'],m:{atk:1.1,def:1.3,spd:1.4},t:['egg',.3]},
+  {a:4,r:1,names:['サビグモ','テツグモ','ハガネグモ'],m:{atk:1.5,def:.9,spd:1.4},t:['crit',6]},
+  {a:4,r:2,names:['アカガネグマ','クロガネグマ','ジュウオウグマ'],m:{atk:1.4,def:1.7,spd:.7},t:['hp',.3]},
+  {a:4,r:3,names:['アオガネムシ','ルリガネムシ','タマガネムシ'],m:{atk:1,def:1.9,spd:.9},t:['ore',.3]},
+  {a:4,r:4,names:['カラクリオオカミ','テツオオカミ','ハガネオオカミ'],m:{atk:1.7,def:1.2,spd:1.1},t:['dig',.3]},
+  {a:4,r:5,names:['テツクイ','オオテツクイ','ロノジョオウ'],m:{atk:1.6,def:1.6,spd:.9},t:['all',.18]},
+  {a:5,r:0,names:['カセキウオ','シロカセキウオ','コダイギョ'],m:{atk:1.5,def:1.4,spd:1},t:['hp',.3]},
+  {a:5,r:1,names:['ホネヒロイ','ホネアサリ','ホネクイドリ'],m:{atk:1.2,def:1.1,spd:1.7},t:['ore',.35]},
+  {a:5,r:2,names:['カオナシムシ','ホネカマムシ','ムクロカマムシ'],m:{atk:1.9,def:1,spd:1.1},t:['elem',.35]},
+  {a:5,r:3,names:['カセキリュウ','コダイリュウ','タイコリュウ'],m:{atk:1.9,def:1.3,spd:.9},t:['atk',.35]},
+  {a:5,r:4,names:['ホネクダキ','イワクダキ','ヤマクダキ'],m:{atk:1.5,def:2,spd:.6},t:['def',.35]},
+  {a:5,r:5,names:['ホネヅノ','オオホネヅノ','ムクロヌシ'],m:{atk:1.7,def:1.4,spd:1.2},t:['all',.2]},
+  {a:6,r:0,names:['ホシムシ','ナガレムシ','スイセイムシ'],m:{atk:1.4,def:1,spd:1.8},t:['dig',.3]},
+  {a:6,r:1,names:['ホシサソリ','ナガレサソリ','ギンガサソリ'],m:{atk:1.8,def:1.5,spd:.9},t:['crit',7]},
+  {a:6,r:2,names:['ホシタカ','ナガレタカ','スイセイダカ'],m:{atk:1.4,def:1,spd:2},t:['egg',.4]},
+  {a:6,r:3,names:['ホシビケモノ','ナガレビケモノ','スイセイケモノ'],m:{atk:1.8,def:1.2,spd:1.3},t:['elem',.4]},
+  {a:6,r:4,names:['ホシリュウ','ナガレリュウ','ギンガリュウ'],m:{atk:1.9,def:1.4,spd:1.1},t:['atk',.4]},
+  {a:6,r:5,names:['ホシノミガエル','ツキノミガエル','ソラノミガエル'],m:{atk:1.4,def:2,spd:1.1},t:['all',.22]},
+  {a:7,r:0,names:['ムニムニ','オオムニムニ','ムニムニヌシ'],m:{atk:1.3,def:2,spd:1.4},t:['egg',.45]},
+  {a:7,r:0,names:['カゲヒル','ヤミヒル','ウツロヒル'],m:{atk:1.9,def:1.2,spd:1.5},t:['regen',.08]},
+  {a:7,r:2,names:['ヨルノウマ','ヤミヨウマ','トコヨウマ'],m:{atk:1.7,def:1.3,spd:1.9},t:['hp',.45]},
+  {a:7,r:3,names:['ヤミイカ','ソコナシイカ','シンエンイカ'],m:{atk:1.5,def:1.9,spd:1.4},t:['def',.45]},
+  {a:7,r:4,names:['ヤミオオトリ','ヨルオオトリ','トコヨオオトリ'],m:{atk:1.8,def:1.2,spd:2},t:['dig',.4]},
+  {a:7,r:5,names:['ソコノケモノ','ナナシノケモノ','ソコナシヌシ'],m:{atk:2,def:1.7,spd:1.5},t:['all',.25]},
 ];
 // ボスは10階ごと。それぞれ別の固有ドロップを持つ。30階と100階は沼ごとに違う主になる
 const BOSSES=[
@@ -306,7 +350,7 @@ function scrap(x){
 const ivCap=()=>31+S.items.seed;
 const petPower=p=>p.atk+p.def+p.spd;
 const petById=id=>S.pets.find(p=>p.id===id);
-const petMul=p=>(1+.3*p.evo)*(p.shiny?1.2:1)*TIER_MUL[p.r];   // 進化・色違い・レア度による効きの倍率
+const petMul=p=>(1+.3*p.evo)*(p.shiny?1.2:1)*GEAR_MUL[p.r];   // 進化・色違い・レア度による効きの倍率
 const inParty=p=>S.party.includes(p.id);
 // 特技の効き。自動発掘だけは1匹で+100%まで（上げすぎると確率の低さが消える）
 const trait=p=>{const [k,v]=SPECIES[p.sp].t,x=v*petMul(p)*petPower(p)/93;return k==='dig'?Math.min(1,x):x};
@@ -314,14 +358,14 @@ const petName=p=>{const n=SPECIES[p.sp].names;return (p.shiny?'色違いの':'')
 function note(p){const d=S.dex[p.sp];d.e=Math.max(d.e,Math.min(2,p.evo));d.s=d.s||p.shiny;d.r=Math.max(d.r,p.r)}
 function rollTier(){
   const p=rates();let u=Math.random();
-  for(const r of RARES)if(r!=='LR'){if(u<p[r])return TIERS.indexOf(r);u-=p[r]}
+  for(const r of RARES){if(u<p[r])return TIERS.indexOf(r);u-=p[r]}
   return 0;
 }
 function hatch(){
   if(S.eggs<1||S.pets.length>=BOX)return null;
   S.eggs--;
-  const iv=()=>Math.floor(Math.random()*32),pool=SPECIES.map((s,i)=>s.a<=S.loops?i:-1).filter(i=>i>=0);
-  const p={id:S.nextId++,sp:pool[Math.floor(Math.random()*pool.length)],atk:iv(),def:iv(),spd:iv(),evo:0,shiny:Math.random()<.01,r:rollTier()};
+  const r=rollTier(),iv=()=>r*5+Math.floor(Math.random()*(32-r*5)),pool=SPECIES.map((s,i)=>s.a<=S.loops&&s.r===r?i:-1).filter(i=>i>=0);   // レア度が1つ上がるごとに最低値も5上がる
+  const p={id:S.nextId++,sp:pool[Math.floor(Math.random()*pool.length)],atk:iv(),def:iv(),spd:iv(),evo:0,shiny:Math.random()<.01,r};
   S.pets.push(p);note(p);
   if(p.r>2&&p.r>(bornTop?bornTop.r:0))bornTop={...p};     // 合成で変わる前の姿で残す
   if(S.party.length<PARTY){S.party.push(p.id);dirty()}
@@ -487,16 +531,17 @@ function loadState(json){
   const d=newState();
   const piece=(g,i)=>g&&STATS.every(k=>num(g[k]))&&(g.id==null||KIND[g.id]&&KIND[g.id].p===i&&KIND[g.id].r===g.r&&AREAS[g.a]);
   if(Array.isArray(s.relics))s.relics=d.relics.map((_,i)=>s.relics[i]??0);  // 更新で種類が増えても、前のセーブを読める
+  if(Array.isArray(s.dex))s.dex=d.dex.map((x,i)=>s.dex[i]??x);
   s={...d,...s,items:{...d.items,...s.items},shop:{...d.shop,...s.shop}};
   if(s.v!==3||s.gear.length!==PARTS.length||!s.gear.every(piece)
     ||!Array.isArray(s.stash)||!s.stash.every(x=>x&&PARTS[x.i]&&piece(x.g,x.i))
-    ||!s.pets.every(p=>p&&SPECIES[p.sp]&&TIER_MUL[p.r]&&num(p.evo)&&IVS.every(k=>num(p[k])))
+    ||!s.pets.every(p=>p&&SPECIES[p.sp]&&GEAR_MUL[p.r]&&num(p.evo)&&IVS.every(k=>num(p[k])))
     ||!Array.isArray(s.party)||!Array.isArray(s.lock)||!Array.isArray(s.dex)||s.dex.length!==SPECIES.length
     ||!Array.isArray(s.relics)||!s.relics.every(num)
     ||![s.vein,s.acc,s.bonus,s.bonusX,s.rt,s.rest,s.best,s.loops,s.loop,s.site,...Object.values(s.items),...Object.values(s.shop)].every(num)
     ||!AREAS[s.site]||!Number.isInteger(s.loops)||!Number.isInteger(s.loop)||s.loop<0||s.loop>s.loops)bad();
   s.party=s.party.filter(id=>s.pets.some(p=>p.id===id)).slice(0,PARTY);
-  for(const p of s.pets){const e=s.dex[p.sp];e.e=Math.max(e.e,Math.min(2,p.evo));e.s=e.s||p.shiny;e.r=Math.max(e.r,p.r)}
+  for(const p of s.pets){const e=s.dex[p.sp];p.r=Math.max(p.r,SPECIES[p.sp].r);e.e=Math.max(e.e,Math.min(2,p.evo));e.s=e.s||p.shiny;e.r=Math.max(e.r,p.r)}
   if(s.run&&!Array.isArray(s.run.foes))s.run=null;
   return s;
 }

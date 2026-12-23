@@ -12,6 +12,9 @@ const beasts={
   squid:[C+'cuttlefish.webp'],kraken:[C+'kraken.webp',1],firecat:[C+'redtail-cat.webp',0,'brightness(1.5)'],dragonfly:[C+'dragonfly.webp'],bunny:[B+'Snow Bunny.png'],stoat:[C+'stoat.webp'],
   ant1:[C+'ant-giant.webp'],ant2:[C+'ant-soldier.webp'],ant3:[C+'ant-queen.webp',0,'brightness(1.2)'],raven1:[C+'raven.webp',0,'brightness(1.6)'],raven2:[C+'war-harbinger.webp',0,'brightness(1.5)'],raven3:[C+'herald.webp',0,'brightness(1.5)'],
   starcat1:[C+'jumpcat.webp',0,'brightness(1.5)'],starcat2:[C+'tritail-cat.webp'],eye:[B+'Cycloper.png'],egg:[C+'ant-egg.webp'],
+  bat1:[C+'bat.webp',0,'brightness(1.8)'],bat2:[C+'bat-dread.webp',0,'brightness(1.4)'],bigrat:[C+'giant-rat.webp',0,'brightness(1.5)'],hunter:[C+'caribe-hunter.webp'],horsew:[C+'white-horse.webp'],antf1:[C+'ant-fire.webp'],antf2:[C+'ant-firebane.webp'],
+  horse1:[C+'great-horse.webp',0,'brightness(1.15)'],horse2:[C+'black-stallion.webp',0,'brightness(1.25)'],bearw:[C+'bear-alt.webp',0,'grayscale(.85) brightness(1.7)'],gryphon:[C+'gryphon.webp',0,'brightness(1.2)'],spiderw:[C+'jumping-spider.webp',0,'brightness(1.15)'],spiderr:[C+'jumping-spider.webp',0,'hue-rotate(150deg) saturate(1.3) brightness(1.15)'],bear1:[C+'bear-alt.webp'],bear2:[C+'bear.webp'],
+  headless:[B+'Headless.png'],scav:[B+'Scavenger.png',0,'brightness(1.1)'],scorp1:[C+'scorpion.webp',0,'brightness(1.15)'],scorp2:[C+'scamperer.webp'],scorp3:[C+'scuttler.webp'],wyvern:[C+'wyvern.webp',1],nightmare:[C+'nightmare.webp',0,'brightness(1.5)'],gumble:[B+'Gumble.png'],
   // 雑魚
   mud:[C+'mudcrawler.webp',0,'brightness(1.3)'],bat:[C+'bat-red.webp',0,'brightness(1.3)'],bone:[X+'skeleton.webp'],leech:[C+'deep-tentacle.webp',0,'brightness(1.2)'],
   seahorse:[C+'seahorse.webp'],fish:[C+'caribe.webp'],corpse:[X+'walking-corpse.webp'],flame:[C+'fire_guardian.webp'],lava:[B+'Infernal.png'],fireant:[C+'ant-firebomb.webp'],

@@ -4,7 +4,10 @@ for(const k in IMG){U[k]=URL.createObjectURL(new Blob([Uint8Array.from(atob(IMG[
 // 沼ごとの色。同じ絵の強敵やボスも、沼が違えば色が変わる
 const TINT=['','saturate(.45) brightness(1.25)','sepia(.35) saturate(1.8) hue-rotate(-18deg)','saturate(.5) sepia(.25) hue-rotate(165deg) brightness(1.2)','sepia(.45) saturate(1.4) hue-rotate(-10deg) brightness(.95)','grayscale(.6) sepia(.25) brightness(1.2)','sepia(.3) saturate(1.7) hue-rotate(14deg)','grayscale(.6) brightness(.8) contrast(1.15)'];
 const SHINY='hue-rotate(150deg) saturate(1.3)';
-const PET=[['pig','pig','boar'],['monax1','monax2'],['croc','croc','dragon'],['falcon1','falcon2','roc'],['nibbler'],['crab'],['squid','squid','kraken'],['firecat'],['dragonfly'],['bunny'],['stoat'],['ant1','ant2','ant3'],['raven1','raven2','raven3'],['starcat1','starcat1','starcat2'],['eye']];
+const PET=[['pig','pig','boar'],['monax1','monax2'],['croc','croc','dragon'],['falcon1','falcon2','roc'],['nibbler'],['crab'],['squid','squid','kraken'],['firecat'],['dragonfly'],['bunny'],['stoat'],['ant1','ant2','ant3'],['raven1','raven2','raven3'],['starcat1','starcat1','starcat2'],['eye'],
+  // ここから下は logic.js の SPECIES と同じ並び。@ の後ろは色（PET_TINT）
+  ['bat1','bat1','bat2'],['bigrat'],['gryphon'],['serpent'],['wyvern'],['hunter'],['horsew'],['seahorse'],['monax2@sea'],['seaserpent'],['antf1','antf2'],['horse1','horse2'],['lava'],['roc@fire'],['turtle'],['spiderw'],['bearw'],['yeti'],['vehemoth'],['impaler'],['rat'],['spiderr'],['bear1','bear2'],['scarab'],['doll'],['antqueen'],['bonefish'],['scav'],['headless'],['fungus@bone'],['mole@bone'],['bonebeast'],['starbug'],['scorp1','scorp2','scorp3'],['falcon2@star'],['abolished'],['wyrm'],['toad'],['gumble'],['leech'],['nightmare'],['kraken@dark'],['roc@dark'],['chimera']];
+const PET_TINT={sea:'hue-rotate(-75deg) saturate(2.4)',fire:'sepia(1) saturate(5) hue-rotate(-22deg) brightness(1.25)',bone:'grayscale(.75) sepia(.3) brightness(1.35)',star:'hue-rotate(215deg) saturate(1.8) brightness(1.2)',dark:'hue-rotate(110deg) saturate(.7) brightness(.75)'};
 const MOB=[['mud','bat','bone','leech'],['seahorse','fish','corpse'],['flame','lava','fireant'],['snow1','yeti','snow2'],['rat','scarab'],['bonefish','bonearmor'],['naiad','starbug'],['shadow','ghost','hand']];
 const ELITE=['draug','horn','priest','scorpion','lizard','rock'], BOSS=['doll','giantmud','','lich','asher','tree','mole','serpent','fungus',''];
 const LORD=['wraith','seaserpent','turtle','impaler','antqueen','bonebeast','toad','reaper'], KING=['naga','pharaoh','dragon','vehemoth','wyrm','rider','abolished','chimera'];
@@ -18,9 +21,10 @@ const LR_PIC=[['sword-elven'],['boots_elven',7],['steel_armor',1],['staff-elven'
 const kindPic=i=>{const k=KIND[i];if(k.u){const [n,t]=LR_PIC[i-DIG_LR];return ['i_'+n,t==null?'':TINT[t]]}return k.p?['i_'+WEAR_PIC[k.r-1][k.a%2][k.p-1],TINT[k.a]]:['i_'+ARM_PIC[k.a][k.r-1],'']};
 const ITEM={stone:'i_jewelry_ring_prismatic',pick:'i_pick-axe',gear:'i_chakram',core:'i_jewelry_necklace_amber',flame:'i_fireball',heart:'i_amla-default',fruit:'i_herb-bag',seed:'i_potion_green_small',seal:'i_skull_ring',scroll:'i_scroll_red'};
 const GEAR=['i_longsword','i_helmet_crested','i_steel_armor','i_fist','i_greaves','i_ankh_necklace'];
-const FLY=['bat','falcon1','falcon2','roc','dragonfly','raven1','raven3','ghost','starbug','fish','bonefish'];
+const FLY=['bat','bat1','bat2','wyvern','falcon1','falcon2','roc','dragonfly','raven1','raven3','ghost','starbug','fish','bonefish'];
 const stage=(sp,e)=>PET[sp][Math.min(Math.max(e,0),PET[sp].length-1)];
-const petPic=p=>[stage(p.sp,p.evo),p.shiny?SHINY:''];
+const petArt=(sp,e,shiny)=>{const [k,t]=stage(sp,e).split('@');return [k,shiny?SHINY:t?PET_TINT[t]:'']};
+const petPic=p=>petArt(p.sp,p.evo,p.shiny);
 const gearPic=(i,g)=>g.id==null?[GEAR[i],'']:kindPic(g.id);
 const gearName=(i,g)=>g.id==null?PARTS[i]:KIND[g.id].n;
 const bossPic=(a,k)=>k===2?[LORD[a],'']:k===9?[KING[a],'']:[BOSS[k],TINT[a]];
@@ -134,7 +138,7 @@ function dexCell(key){
     t:(k.u?k.u[2]+'<br>':'')+`見つけた数 ${fmt(S.relics[a])}　Lv${l}: ${LABEL[st]} +${parseFloat((lvUp(k)*l*(k.p===3?1:100)).toFixed(1))}%<br><span class="dim">${fmt(2**l)}個で次のLv</span>`}}
   if(kind==='boss'){const k=KIND[BOSS_LR+b],l=relicLv(S.relics[BOSS_LR+b]);return {p:bossPic(a,b),n:bossName(a,b),ok:S.beat[a+'-'+b],h:`${AREAS[a].n} ${b*10+10}階にいる。`,
     t:`${AREAS[a].n} ${b*10+10}階　${ITEMS[BOSSES[b].drop].n} ${pct(DROP.b)}<br>${tier(5)}${k.n}（${PARTS[k.p]}） ${pct(DROP.l)}${l?'　Lv'+l:''}<br>${k.u[2]}`}}
-  const d=S.dex[a],s=SPECIES[a];return {p:[stage(a,d.e),d.s?SHINY:''],n:s.names[Math.max(0,d.e)],t:`特技: ${LABEL[s.t[0]]}${d.s?'<br>色違いあり':''}`,ok:d.e>=0,r:d.r,h:AREAS[s.a].n+'が開くと生まれる。'};
+  const d=S.dex[a],s=SPECIES[a];return {p:petArt(a,d.e,d.s),n:s.names[Math.max(0,d.e)],t:`特技: ${LABEL[s.t[0]]}${d.s?'<br>色違いあり':''}`,ok:d.e>=0,r:Math.max(d.r,s.r),h:tier(s.r)+AREAS[s.a].n+'が開くと生まれる。'};
 }
 // 沼の並び。行ける沼だけを出し、1つしかない間は出さない。from=何番目の沼から数えるか
 function sites(id,from,cur){
@@ -191,7 +195,7 @@ const RENDER={
     const q=petById(sel);
     if(q){
       const f=fodder(q).length,on=inParty(q),full=!on&&S.party.length>=PARTY;
-      html('petCard',`<div class="z">${tier(q.r)}${petName(q)}</div>${IVS.map(k=>`${IV_NAME[k]} ${q[k]}<span class="dim">/${ivCap()}</span>`).join('　')}　<span class="dim">特技</span> ${traitText(q)}
+      html('petCard',`<div class="z">${tier(q.r)}${petName(q)}</div>${IVS.map(k=>`${IV_NAME[k]} ${Math.round(q[k]*petMul(q))}<span class="dim">/${Math.round(ivCap()*petMul(q))}</span>`).join('　')}　<span class="dim">特技</span> ${traitText(q)}
         <div class="row" style="margin-top:8px"><button class="act" data-a="go" ${full?'disabled':''}>${on?'休ませる':full?'満員':'連れて行く'}</button>
         <button class="btn" data-a="merge" ${f?'':'disabled'}>同種と合成（${f}）</button>
         ${S.items.fruit?'<button class="btn" data-a="evo">進化の実</button>':''}</div>`);
@@ -217,11 +221,11 @@ const RENDER={
     $('buyAll').disabled=!Object.keys(SHOP).some(k=>S.ore>=shopCost(k));
   },
   dex(){
-    const kind=ui.dex,by=kind==='relic'||kind==='boss',keys=kind==='drop'?Object.keys(ITEMS):kind==='pet'?SPECIES.map((_,i)=>i):kind==='boss'?BOSSES.map((_,b)=>dexArea+'-'+b):KIND.map((_,x)=>x).filter(x=>KIND[x].a===dexArea&&KIND[x].r===dexRare&&x<BOSS_LR);
+    const kind=ui.dex,by=kind!=='drop',keys=kind==='drop'?Object.keys(ITEMS):kind==='pet'?SPECIES.map((_,i)=>i).filter(i=>SPECIES[i].a===dexArea).sort((x,y)=>SPECIES[x].r-SPECIES[y].r):kind==='boss'?BOSSES.map((_,b)=>dexArea+'-'+b):KIND.map((_,x)=>x).filter(x=>KIND[x].a===dexArea&&KIND[x].r===dexRare&&x<BOSS_LR);
     if(!keys.some(x=>kind+'-'+x===dexSel))dexSel=kind+'-'+keys[0];
     if(by)sites('dexSites',0,dexArea);else $('dexSites').hidden=true;
     $('dexRare').hidden=kind!=='relic';for(const b of $('dexRare').children)b.setAttribute('aria-pressed',+b.dataset.r===dexRare);
-    $('dex').style.setProperty('--k',kind==='relic'?3:5);
+    $('dex').style.setProperty('--k',kind==='relic'?3:kind==='pet'?4:5);
     html('dex',keys.map(x=>{const k=kind+'-'+x,c=dexCell(k);return `<button class="slot ${c.icon?'':'pet'} ${c.r?'r'+c.r:''} ${c.num===0?'zero':c.ok?'':'no'}" data-k="${k}" aria-pressed="${k===dexSel}" aria-label="${c.ok?c.n:'未発見'}">${pic(c.p)}${c.num?`<span class="n on">${fmt(c.num)}</span>`:''}</button>`}).join(''));
     const c=dexCell(dexSel);
     view('dexScene',by?'b'+dexArea:'shelf');
@@ -374,7 +378,7 @@ $('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,s
 $('gLock').onclick=()=>{S.lock[ui.gear]=!S.lock[ui.gear];render()};
 $('aim').onclick=()=>{S.aim={'':'A',A:'S',S:''}[S.aim]||'';render()};
 $('flame').onclick=()=>{S.useFlame=!S.useFlame;render()};
-const born=p=>{if(p.r>2)party(p.r,petPic(p),petName(p));if(p.r>2)say(TIERS[p.r]+'の'+petName(p)+'が生まれた！',HOLD[TIERS[p.r]])};
+const born=p=>{if(p.r>2)party(p.r,petPic(p),petName(p),p.r===5);if(p.r>2)say(TIERS[p.r]+'の'+petName(p)+'が生まれた！',HOLD[TIERS[p.r]])};
 $('hatchAll').onclick=()=>{
   let n=0,shiny=0,top=null;
   for(let p;p=hatch();n++){if(p.shiny)shiny++;if(!top||p.r>top.r||p.r===top.r&&petPower(p)>petPower(top))top=p}
