@@ -29,7 +29,7 @@ G.S.ore=1e5;G.buy('dig');near(G.stats().dig,.2,1e-9,'工房の自動発掘');G.S
 G.S.acc=0;assert.equal(G.advance(60).n>0,true);assert(G.S.acc<1.01);
 
 // 工房: 払った分だけ減り、足りなければ買えない
-G.S=G.newState();G.S.ore=6000;const o0=G.stats().ore;assert(G.buy('ore'));assert.equal(G.S.ore,0);near(G.stats().ore/o0,1.1,1e-9,'工房');assert(!G.buy('atk'));
+G.S=G.newState();G.S.ore=4800;const o0=G.stats().ore;assert(G.buy('ore'));assert.equal(G.S.ore,0);near(G.stats().ore/o0,1.1,1e-9,'工房');assert(!G.buy('atk'));
 G.S.ore=1e9;assert(G.buyAll()>30);assert(G.S.ore>=0&&Object.keys(G.SHOP).some(k=>G.S.ore<G.shopCost(k)));
 
 // 振り直し: 上限内、固定中は変わらない、炎があれば下がらない
@@ -39,7 +39,7 @@ G.S.lock[1]=true;const o=G.S.ore;assert(!G.reroll(1)&&G.S.ore===o);
 G.S.items.flame=20;G.S.useFlame=true;
 for(let i=0;i<20;i++){const b={...G.S.gear[2]};G.S.lock[2]=false;G.reroll(2);for(const k in b)assert(G.S.gear[2][k]>=b[k])}
 assert.equal(G.S.items.flame,0);
-{G.S.gear[3]=G.newPiece(G.DIG_LR+6,3);G.S.lock[3]=false;const c0=G.rerollCost(3);assert.equal(c0,3000*1000);assert(G.reroll(3));assert(G.S.gear[3].id===G.DIG_LR+6&&G.S.gear[3].r===5&&G.S.gear[3].a===3)}   // 振り直しても種類は残る
+{G.S.gear[3]=G.newPiece(G.DIG_LR+6,3);G.S.lock[3]=false;const c0=G.rerollCost(3);assert.equal(c0,2400*1000);assert(G.reroll(3));assert(G.S.gear[3].id===G.DIG_LR+6&&G.S.gear[3].r===5&&G.S.gear[3].a===3)}   // 振り直しても種類は残る
 // 固定: Sが出たら固定。炎でランクが変わらない時は固定し直さない
 G.S.items.flame=99;G.S.gear[5]=Object.fromEntries(G.STATS.map(k=>[k,G.cap(5,k)]));G.S.lock[5]=false;assert.equal(G.quality(5),'神');G.reroll(5);assert(!G.S.lock[5]);
 G.S.useFlame=false;let ok=0;for(let i=0;i<20;i++){G.S.lock[5]=false;G.rerollTo(5,'S');if('神S'.includes(G.quality(5))){ok++;assert(G.S.lock[5])}}assert(ok>=17);

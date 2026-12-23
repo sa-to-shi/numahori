@@ -101,7 +101,7 @@ const ITEMS={
 };
 // 工房。鉱石で永久に強化する。1段ごとに費用が SHOP_UP 倍。dig だけは割合でなく、1段で1秒に0.2回ずつ足す
 const SHOP_UP=2.2;
-const SHOP={ore:{up:.1,c:6000},dig:{up:.2,c:8000},atk:{up:.05,c:12000},def:{up:.05,c:12000},hp:{up:.05,c:12000},egg:{up:.05,c:20000}};
+const SHOP={ore:{up:.1,c:4800},dig:{up:.2,c:6400},atk:{up:.05,c:9600},def:{up:.05,c:9600},hp:{up:.05,c:9600},egg:{up:.05,c:16000}};
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let S, _st=null;
@@ -229,7 +229,7 @@ function cap(i,k,g=S.gear[i]){
   if(k==='dig')return Math.round(c*GEAR_MUL[r]);            // 掘る回数が増えすぎると確率の低さが消えるので、レア度でしか伸びない
   return Math.round(c*GEAR_MUL[r]*(r?1+.3*g.a:1)*(1+(k==='ore'?.05:.1)*n));   // 奥の沼の装備ほど強い
 }
-const rerollCost=i=>Math.round(3000*[1,3,10,40,200,1000][S.gear[i].r||0]*(1+.5*S.items.core)**2);
+const rerollCost=i=>Math.round(2400*[1,3,10,40,200,1000][S.gear[i].r||0]*(1+.5*S.items.core)**2);
 const RANKS=['C','B','A','S','神'];
 const fill=(i,g)=>STATS.map(k=>g[k]/cap(i,k,g));
 const avg=q=>q.reduce((a,b)=>a+b)/q.length;
