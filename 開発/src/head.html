@@ -166,6 +166,10 @@ dialog::backdrop{background:rgb(16 38 31/.7)}
 dialog h3{font-size:23px;line-height:30px;margin-bottom:8px}
 dialog table{width:100%;border-collapse:collapse}
 dialog td{padding:3px 0}dialog td+td{text-align:right;font-family:Zen,serif;font-size:18px}
+#help[open]{width:500px;display:flex;flex-direction:column}
+#helpSeg{display:flex;gap:3px;flex:none}#helpSeg button{flex:auto;height:34px;padding:0 6px;background:var(--mid)}#helpSeg [aria-pressed=true]{background:var(--ink);color:#fff}
+#helpB{list-style:none;margin:10px 0 0;padding:0;height:330px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+#helpB li{padding:6px 0 6px 12px;border-left:5px solid var(--mid);margin-bottom:7px}#helpB b{font-weight:400;background:var(--lime);padding:0 3px}
 dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
 </style>
 </head>
@@ -232,6 +236,7 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
       </section>
 
       <section id="t-set" hidden>
+        <div><h3>遊び方</h3><button class="act" id="helpBtn">遊び方を読む</button></div>
         <div><h3>大きさ</h3>
           <div class="row"><span class="step" id="size"><button data-d="-.1" aria-label="小さく">－</button><output id="sizeN" class="z"></output><button data-d=".1" aria-label="大きく">＋</button></span>
           <button class="btn" id="size1">元の大きさ</button></div>
@@ -255,6 +260,12 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
   </div>
 </div>
 
+<dialog id="help" aria-labelledby="helpT">
+  <h3 id="helpT">遊び方</h3>
+  <div id="helpSeg"></div>
+  <ul id="helpB"></ul>
+  <button class="go" id="helpClose">閉じる</button>
+</dialog>
 <dialog id="off">
   <h3 id="offT"></h3>
   <table><tbody id="offB"></tbody></table>

@@ -60,9 +60,9 @@ function layout(){
 // 全体の大きさ。アプリでは窓の幅に合わせ、ブラウザでは設定した倍率にする
 function fit(){
   const z=host?innerWidth/560:Math.min(ui.zoom,innerWidth/560,ui.open?innerHeight/480:9);
-  $('app').style.zoom=$('off').style.zoom=z;
+  $('app').style.zoom=$('off').style.zoom=$('help').style.zoom=z;
   $('app').style.height=ui.open?(host?innerHeight/z:Math.min(innerHeight/z,800))+'px':'';
-  $('off').style.maxHeight=innerHeight/z*.94+'px';
+  $('off').style.maxHeight=$('help').style.maxHeight=innerHeight/z*.94+'px';
   set('sizeN',Math.round((host?z:ui.zoom)*100)+'%');
 }
 
@@ -350,6 +350,12 @@ $('diveBtn').onclick=()=>{
 for(const k in SHOP)$('sb-'+k).onclick=()=>{buy(k);render()};
 $('buyAll').onclick=()=>{buyAll();render()};
 $('offClose').onclick=()=>$('off').close();
+// 遊び方。項目を1つずつ見せる
+$('helpSeg').innerHTML=HELP.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
+function showHelp(i){$('helpB').innerHTML=HELP[i][1];$('helpB').scrollTop=0;[...$('helpSeg').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+$('helpSeg').onclick=ev=>{const i=ev.target.dataset.i;if(i)showHelp(+i)};
+$('helpBtn').onclick=()=>{showHelp(0);$('help').showModal()};
+$('helpClose').onclick=()=>$('help').close();
 function resize(z){z=clamp(Math.round(z*10)/10,.6,2);ui.zoom=z;saveUi();if(host)tell('zoom:'+z);else fit()}
 $('size').onclick=ev=>{const d=+ev.target.dataset.d;if(d)resize((host?innerWidth/560:ui.zoom)+d)};
 $('size1').onclick=()=>resize(1);
@@ -408,6 +414,7 @@ layout();fit();
   const sec=(Date.now()-S.t)/1000;
   if(raw&&sec>=60){S.t=Date.now();tally=newTally();advance(sec);showAway(Math.min(sec,MAX_AWAY),tally)}
 }
+if(!raw)say('遊び方は「設定」で読める',20000);
 save();render();
 setInterval(tick,100);
 setInterval(save,5000);
