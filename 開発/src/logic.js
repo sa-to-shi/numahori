@@ -263,27 +263,34 @@ function rerollTo(i,aim){
 // 倉庫。装備は中身ごと丸ごとしまうので、項目が増えてもそのまま残る
 const bare=i=>!S.gear[i].r&&STATS.every(k=>S.gear[i][k]<=1);   // しまった後の間に合わせの装備。最低値なので、ただの振り直しにはならない
 const stashOf=i=>S.stash.filter(x=>x.i===i);
-// 掘り出した装備を入れる。一杯なら、自分でしまった物とUR以上を除いて一番弱い物と入れ替える。それより弱ければ入れない。
-// UR以上は一杯でも入れるが、同じ物は強い方だけを残す（セーブが膨らみ続けないように）。
-// あふれた方を返す（入れ替わった物か、入らなかった x 自身。あふれなければ null）
-const worth=x=>(x.g.r||0)*10+avg(fill(x.i,x.g));
-function keepNew(x){
-  const g=x.g,list=stashOf(x.i);
-  if(list.length<STASH){S.stash.push(x);return null}
-  const same=g.r>3&&list.find(y=>!y.own&&y.g.id===g.id),low=same||list.filter(y=>!y.own&&(y.g.r||0)<4).sort((y,z)=>worth(y)-worth(z))[0];
-  if(!low&&g.r>3){S.stash.push(x);return null}
-  if(!low||worth(low)>=worth(x))return x;
-  S.stash[S.stash.indexOf(low)]=x;return low;
+// 一杯の時に捨てる物を選ぶ。レア度が低い物から。同じレア度なら、同じLRの重複、掘っただけの物、弱い物の順。
+// LRは部位ごとに5種類までなので、重複から捨てれば、最後の1つは消えない
+function spare(list){
+  const might=x=>STATS.reduce((a,k)=>a+x.g[k]/CAPS[x.i][k],0),low=Math.min(...list.map(x=>x.g.r||0)),l=list.filter(x=>(x.g.r||0)===low);
+  const rank=x=>(low===5&&l.some(y=>y!==x&&y.g.id===x.g.id&&might(y)>=might(x))?0:2)+(x.own?1:0);
+  return l.sort((x,y)=>rank(x)-rank(y)||might(x)-might(y))[0];
 }
+// 掘り出した装備を入れる。あふれた物を返す（入れ替わった物か、入らなかった x 自身。あふれなければ null）
+function keepNew(x){
+  const list=stashOf(x.i);
+  if(list.length<STASH){S.stash.push(x);return null}
+  const out=spare([x,...list]);
+  if(out!==x)S.stash[S.stash.indexOf(out)]=x;
+  return out;
+}
+// 今の装備をしまう。一杯なら、あふれた物は鉱石になる。今の装備が一番低い時はしまえない（そのまま捨てることになる）
+const ownGear=i=>({i,lock:!!S.lock[i],own:true,g:S.gear[i]});
+const canStow=i=>{const x=ownGear(i),list=stashOf(i);return !bare(i)&&(list.length<STASH||spare([x,...list])!==x)};
 function stow(i){
-  if(bare(i)||stashOf(i).length>=STASH)return null;
-  const x={i,lock:!!S.lock[i],own:true,g:S.gear[i]};
-  S.stash.push(x);S.gear[i]={...zeros(CAPS[i],1),dig:0};S.lock[i]=false;dirty();
+  if(!canStow(i))return null;
+  const x=ownGear(i),out=keepNew(x);
+  if(out){const n=scrapOre(out);S.ore+=n;tally.ore+=n}
+  S.gear[i]={...zeros(CAPS[i],1),dig:0};S.lock[i]=false;dirty();
   return x;
 }
 // 着けていた装備は、入れ替わりで同じ場所にしまう
 function wear(x){
-  const n=S.stash.indexOf(x),i=x.i,old=bare(i)?[]:[{i,lock:!!S.lock[i],own:true,g:S.gear[i]}];
+  const n=S.stash.indexOf(x),i=x.i,old=bare(i)?[]:[ownGear(i)];
   S.stash.splice(n,1,...old);S.gear[i]=x.g;S.lock[i]=x.lock;dirty();
 }
 // 捨てるともらえる鉱石。Nは振り直しで作り直せるので0（作っては捨てる繰り返しで増えてしまう）。

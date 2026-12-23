@@ -59,12 +59,14 @@ G.S.gear[1]={...best};assert(G.stow(1));G.scrap(G.S.stash[0]);assert.equal(G.sta
 // 捨てる: レア度が1つ上がるごとに10倍の鉱石。Nは0。2度は捨てられない。ボーナス中も変わらない
 {G.S=G.newState();const back=(r,a=0)=>{const x={i:0,lock:false,own:true,g:{...best,r,a}};G.S.stash=[x];const o=G.S.ore,n=G.scrap(x);assert.equal(G.S.ore,o+n);assert.equal(G.S.stash.length,0);assert.equal(G.scrap(x),0);return n};
  const v=[0,1,2,3,4,5].map(r=>back(r));assert.equal(v[0],0);assert(v[1]>=100);for(let r=2;r<6;r++)near(v[r]/v[r-1],10,.01,'捨てた鉱石');near(back(3,2)/v[3],2,.01,'奥の沼');G.S.bonus=30;G.S.bonusX=50;assert.equal(back(3),v[3])}
-// 掘り出した装備: 一杯なら弱い物と入れ替わる。自分でしまった物とUR以上は消えない
+// 掘り出した装備: 一杯ならレア度の低い物から捨てる。自分でしまった物もURも同じ。いつも8個まで
 G.S=G.newState();G.S.gear[0]={...best};G.stow(0);const mine=G.S.stash[0];
 for(let i=0;i<50;i++)G.gain(0,1,0);assert.equal(G.stashOf(0).length,8);
-for(let i=0;i<50;i++)G.gain(6,1,0);assert(G.S.stash.includes(mine)&&G.stashOf(0).filter(x=>x!==mine).every(x=>x.g.r===2));
-assert.equal(G.gain(0,1,0).kept,false);for(let a=0;a<8;a++)assert(G.gain(a*24+18,1,a).kept);for(const i of [G.DIG_LR,G.DIG_LR+4,G.DIG_LR+10,G.BOSS_LR+6])assert(G.gain(i,1,0).kept);
-assert.equal(G.stashOf(0).length,13);assert(G.S.stash.includes(mine));for(let i=0;i<500;i++)G.gain(18,1,0);assert.equal(G.stashOf(0).length,13);assert.equal(new Set(G.stashOf(0).map(x=>x.g.id)).size,13);
+assert(!G.S.stash.includes(mine));{const x=G.stashOf(0)[3];x.own=true;for(const y of G.stashOf(0))for(const k of G.STATS)if(y===x)y.g[k]=1;for(let i=0;i<7;i++)G.gain(6,1,0);assert.deepEqual(G.stashOf(0).filter(y=>y.g.r===1),[x])}   // 同じレア度なら、自分でしまった物が最後
+for(let i=0;i<50;i++)G.gain(6,1,0);assert(G.stashOf(0).every(x=>x.g.r===2));
+assert.equal(G.gain(0,1,0).kept,false);for(let a=0;a<8;a++)assert(G.gain(a*24+18,1,a).kept);assert(G.stashOf(0).length===8&&G.stashOf(0).every(x=>x.g.r===4));
+{const L=[G.DIG_LR,G.DIG_LR+4,G.DIG_LR+10,G.BOSS_LR+6].filter(i=>G.KIND[i].p===0);for(let i=0;i<300;i++)G.gain(L[i%L.length],1,0);assert(G.stashOf(0).length===8&&G.stashOf(0).every(x=>x.g.r===5));assert.equal(new Set(G.stashOf(0).map(x=>x.g.id)).size,L.length);assert.equal(G.gain(18,1,0).kept,false)}   // LRの最後の1つは消えない
+{const ore=G.S.ore;G.S.gear[0]={...G.newPiece(18,0)};assert.equal(G.stow(0),null);assert.equal(G.S.ore,ore);G.stashOf(0)[2].g=G.newPiece(6,0);const x=G.stow(0);assert(G.S.stash.includes(x)&&G.stashOf(0).length===8&&G.S.ore>ore&&!G.stashOf(0).some(y=>y.g.r===2))}   // 一杯でもしまえる。今の装備が一番低い時はしまえない
 assert.deepEqual(G.loadState(JSON.stringify(G.S)),G.S);
 // あふれた装備は、捨てた時と同じ鉱石になる。入らなかった物も、入れ替わった物も、20個を超えた分も
 {G.S=G.newState();const put=(...a)=>{const ore=G.S.ore,t=G.tally.ore,r=G.gain(...a);near(G.S.ore-ore,r.ore,1e-6,'増えた鉱石');near(G.tally.ore-t,r.ore,1e-3,'集計');return r};
