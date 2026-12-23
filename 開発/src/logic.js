@@ -5,7 +5,7 @@ const MAX_AWAY=7*86400;            // shortcut: 留守の計算は7日分まで�
 const RARES=['LR','UR','SSR','SR','R'];
 const BASE={R:.005,SR:.0005,SSR:.00005,UR:.000005,LR:.0000005};
 const RATE_TOP=10;                 // 探知石や固有能力をいくら積んでも、元の確率の10倍まで
-const DROP={b:.00005,e:.00001,l:.00002}; // 固有ドロップ率。b=ボス e=強敵 l=ボスが落とすLR装備。天井なし
+const DROP={b:.0001,e:.0001,l:.00002}; // 固有ドロップ率。b=ボス e=強敵 l=ボスが落とすLR装備。天井なし
 
 // 沼は8つ、それぞれ100階。前の沼の50階を越えると次が開く。8つ目の先は2周目として1つ目に戻る
 // lord=30階の主 king=100階の主
@@ -107,6 +107,8 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 let S, _st=null;
 const dirty=()=>{_st=null};
 let tally=newTally();              // 留守中の集計
+let news=[];                       // 潜って得た珍しい物。画面が演出に使って空にする。[種類, 番号か名前]
+let bornTop=null;                  // 生まれた中で一番珍しいペット（SSR以上だけ）。画面が演出に使って null に戻す
 function newTally(){return {ore:0,eggs:0,LR:0,UR:0,SSR:0,SR:0,R:0,elite:0,boss:0,runs:0,lose:0,items:{},found:[],opened:[]}}
 const zeros=(o,v=0)=>Object.fromEntries(Object.keys(o).map(k=>[k,v]));
 
@@ -314,6 +316,7 @@ function hatch(){
   const iv=()=>Math.floor(Math.random()*32),pool=SPECIES.map((s,i)=>s.a<=S.loops?i:-1).filter(i=>i>=0);
   const p={id:S.nextId++,sp:pool[Math.floor(Math.random()*pool.length)],atk:iv(),def:iv(),spd:iv(),evo:0,shiny:Math.random()<.01,r:rollTier()};
   S.pets.push(p);note(p);
+  if(p.r>2&&p.r>(bornTop?bornTop.r:0))bornTop={...p};     // 合成で変わる前の姿で残す
   if(S.party.length<PARTY){S.party.push(p.id);dirty()}
   return p;
 }
@@ -394,13 +397,13 @@ function loot(r,e){
   tally[e.t==='b'?'boss':'elite']++;
   if(e.t==='b'){r.eggs+=1+r.loop;S.beat[areaOf(r.loop)+'-'+e.k]=1}
   if(e.t==='b'&&Math.random()<DROP.l){
-    gain(BOSS_LR+e.k,1,areaOf(r.loop));tally.LR++;
+    gain(BOSS_LR+e.k,1,areaOf(r.loop));tally.LR++;news.push(['lr',BOSS_LR+e.k]);
     r.got=(r.got?r.got+'、':'')+'LR '+KIND[BOSS_LR+e.k].n;
   }
   if(Math.random()<DROP[e.t]){                             // 1体ごとに抽選。何体倒しても率は変わらない
     const k=BOSSES[e.t==='b'?e.k:zone(r.f)].drop,n=1+r.loop;
     const c=n*(k==='flame'?FLAME_USES:1);                  // 再錬の炎は使える回数で数える
-    S.items[k]+=c;dirty();
+    S.items[k]+=c;dirty();news.push(['item',k]);
     tally.items[k]=(tally.items[k]||0)+c;
     r.got=(r.got?r.got+'、':'')+ITEMS[k].n+(n>1?'×'+n:'');
   }

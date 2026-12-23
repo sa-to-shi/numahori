@@ -76,6 +76,7 @@ function showFind(g){
   const d=$('digger');
   if(ui.open&&ui.tab==='dig'&&!calm.matches&&!d.getAnimations().length)d.animate([{},{transform:'translateY(8px) rotate(-4deg)'},{}],260);
   const r=RARES.find(k=>g[k])||'',now=performance.now();
+  if(g.show&&KIND[g.show.i].r>2)party(KIND[g.show.i].r,kindPic(g.show.i),KIND[g.show.i].n);
   if(now<find.until&&TIERS.indexOf(r)<TIERS.indexOf(find.r))return;        // レアの表示を通常の掘りで流さない
   const s=g.show,k=s&&KIND[s.i],boost=g.SSR*2+g.UR*20+g.LR*100;
   find={r,until:now+(HOLD[r]||(g.pile?500:0)),img:s?kindPic(s.i):null,name:s?k.n:g.pile?'素材の山':'',
@@ -89,6 +90,34 @@ function showGot(g){
   html('got',(named?`<div class="slot r${k.r}">${pic(kindPic(s.i))}</div>`:'')+`<div>${named?tier(k.r)+k.n+(n>1?'　ほか'+fmt(n-1)+'個':'')+(s.kept?'':'（鉱石にした）')+'<br>':''}鉱石+${fmt(g.ore)}${g.eggs?'　卵の化石+'+fmt(g.eggs):''}</div>`);
   gotEnd=performance.now()+3000;
   if(!calm.matches)$('got').animate([{transform:'translateY(6px)'},{}],120);   // 同じ数が続いても、押すたびに変わったと分かるように
+}
+
+// ----- 珍しい物の演出 -----
+// r: 3=SSR 4=UR 5=LR 6=固有品。画面全体に重ねるが、下のボタンはそのまま押せる
+const FX_MS=[0,0,0,2800,3600,5000,4000],FX_N=[0,0,0,18,30,50,34];
+let fxQ=[],fxOn=false,fxQuiet=[0,0,0,0,0];
+function party(r,p,name){
+  const now=performance.now();
+  // 後半は数秒おきに出るので、SSRとURは同じか下のレア度を1分休ませる。LRと固有品は毎回出す
+  if(r<5){if(now<fxQuiet[r])return;for(let i=3;i<=r;i++)fxQuiet[i]=now+60000}
+  fxQ.push({r,p,name});
+  if(fxQ.length>3)fxQ.splice(fxQ.reduce((m,x,i)=>x.r<fxQ[m].r?i:m,0),1);      // 溜まったら珍しい方を残す
+}
+function nextFx(){
+  if(fxOn||!fxQ.length||document.hidden)return;                              // 見えていない間は待つ
+  const {r,p,name}=fxQ.shift(),ms=FX_MS[r],box=$('fx');fxOn=true;
+  box.className='r'+r+(ui.open?'':' low')+(calm.matches?' calm':'');box.style.setProperty('--ms',ms+'ms');
+  box.innerHTML=`<div class="rays"></div><div class="card"><div class="slot ${p[0].startsWith('i_')?'':'pet'}">${pic(p)}</div><div><div class="rank on">${[...(r===6?'固有品':TIERS[r])].map((c,i)=>`<b style="animation-delay:${.25+i*(r===5?.3:.12)}s">${c}</b>`).join('')}</div><div class="name on">${name}</div></div></div>`;
+  box.hidden=false;
+  if(!calm.matches){
+    const W=box.clientWidth,H=box.clientHeight,far=Math.hypot(W,H)*.62;
+    for(let wave=0;wave<(r>4?2:1);wave++)for(let i=0;i<FX_N[r];i++){        // 鉱石のかけら。LRと固有品は2度はじける
+      const s=document.createElement('i'),a=Math.random()*6.283,d=far*(.45+Math.random()*.6),x=Math.cos(a)*d,y=Math.sin(a)*d,z=6+Math.random()*16;
+      s.style.cssText=`width:${z}px;height:${z*1.5}px;background:${['var(--c)','#fff3a0','#fff'][i%3]}`;box.append(s);
+      s.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:`translate(${x*.8}px,${y*.8}px) rotate(${a*200}deg)`,opacity:1,offset:.6},{transform:`translate(${x}px,${y+90}px) rotate(${a*320}deg)`,opacity:0}],{duration:1300+Math.random()*700,delay:180+wave*900,easing:'cubic-bezier(.1,.7,.4,1)',fill:'both'});
+    }
+  }
+  setTimeout(()=>{box.hidden=true;box.innerHTML='';fxOn=false;nextFx()},ms);
 }
 
 const GOALS=[0,...BOSSES.map((_,i)=>i*10+10)];
@@ -214,6 +243,8 @@ function render(){
   if(r&&r.got&&r.got!==lastGot)say(r.got+'を手に入れた！',15000);
   if(r&&r.open&&!r.told){r.told=1;say(r.open+'へ行けるようになった',15000)}
   lastGot=r&&r.got||'';
+  for(const [k,x] of news.splice(0))k==='lr'?party(5,kindPic(x),KIND[x].n):party(6,[ITEM[x],''],ITEMS[x].n);
+  nextFx();
   const bonus=S.bonus>0;
   if(bonus&&!wasBonus&&now>=toast.until)say('ボーナス鉱石タイム！　'+S.bonusX+'倍',6000);     // LRなどのお知らせは消さない
   wasBonus=bonus;$('bonus').hidden=!bonus;set('bonus',`鉱石${S.bonusX}倍　残り${Math.ceil(S.bonus)}秒`);
@@ -309,7 +340,7 @@ function tick(){
   const away=sec>=300;                                                    // PCのスリープ明けも留守として扱う
   if(away)tally=newTally();
   const g=advance(sec);
-  if(away){showAway(Math.min(sec,MAX_AWAY),tally);save()}else showFind(g);
+  if(away){news=[];showAway(Math.min(sec,MAX_AWAY),tally);save()}else showFind(g);
   if(!document.hidden)render();
 }
 
@@ -343,7 +374,7 @@ $('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,s
 $('gLock').onclick=()=>{S.lock[ui.gear]=!S.lock[ui.gear];render()};
 $('aim').onclick=()=>{S.aim={'':'A',A:'S',S:''}[S.aim]||'';render()};
 $('flame').onclick=()=>{S.useFlame=!S.useFlame;render()};
-const born=p=>{if(p.r>2)say(TIERS[p.r]+'の'+petName(p)+'が生まれた！',HOLD[TIERS[p.r]])};
+const born=p=>{if(p.r>2)party(p.r,petPic(p),petName(p));if(p.r>2)say(TIERS[p.r]+'の'+petName(p)+'が生まれた！',HOLD[TIERS[p.r]])};
 $('hatchAll').onclick=()=>{
   let n=0,shiny=0,top=null;
   for(let p;p=hatch();n++){if(p.shiny)shiny++;if(!top||p.r>top.r||p.r===top.r&&petPower(p)>petPower(top))top=p}
@@ -351,7 +382,7 @@ $('hatchAll').onclick=()=>{
   render();
 };
 $('mergeAll').onclick=()=>{petMsg=mergeAll()+'匹を合成した。';render()};
-$('hatchMerge').onclick=()=>{petMsg=fmt(hatchMerge())+'個をかえして合成した。';render()};
+$('hatchMerge').onclick=()=>{bornTop=null;petMsg=fmt(hatchMerge())+'個をかえして合成した。';if(bornTop)born(bornTop);render()};
 $('crew').onclick=$('box').onclick=ev=>{const b=ev.target.closest('button');if(b){sel=+b.dataset.id;refocus(ev.currentTarget.id,`[data-id="${sel}"]`)}};
 $('petCard').onclick=ev=>{
   const a=ev.target.dataset.a,p=petById(sel);if(!a||!p)return;
@@ -433,7 +464,7 @@ addEventListener('storage',ev=>{
 layout();fit();
 {
   const sec=(Date.now()-S.t)/1000;
-  if(raw&&sec>=60){S.t=Date.now();tally=newTally();advance(sec);showAway(Math.min(sec,MAX_AWAY),tally)}
+  if(raw&&sec>=60){S.t=Date.now();tally=newTally();advance(sec);news=[];showAway(Math.min(sec,MAX_AWAY),tally)}
 }
 if(!raw)say('遊び方は「設定」で読める',20000);
 save();render();

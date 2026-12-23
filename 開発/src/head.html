@@ -91,6 +91,30 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #digMini{background:var(--lime);font-size:23px}#toggle{background:var(--pale)}
 #digMini[hidden]+#toggle{grid-row:1/3}
 
+/* 珍しい物の演出。くっきりした放射の筋と、飛び散るかけら */
+#fx{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;background:var(--ink);animation:fxBox var(--ms) both}
+#fx.r6{--c:#efc22c}
+#fx .rays{position:absolute;left:50%;top:50%;width:1700px;height:1700px;margin:-850px;background:repeating-conic-gradient(var(--c) 0 7deg,var(--ink) 7deg 15deg);animation:fxRays var(--ms) linear both}
+#fx.r4 .rays{background:repeating-conic-gradient(var(--c) 0 6deg,var(--ink) 6deg 11deg,#fff3a0 11deg 12deg,var(--ink) 12deg 18deg)}
+#fx.r5 .rays{background:repeating-conic-gradient(var(--c) 0 6deg,var(--ink) 6deg 10deg,#efc22c 10deg 16deg,var(--ink) 16deg 20deg)}
+#fx.r6 .rays{background:repeating-conic-gradient(var(--c) 0 5deg,var(--ink) 5deg 9deg,var(--lime) 9deg 11deg,var(--ink) 11deg 15deg)}
+#fx>i{position:absolute;left:50%;top:50%;clip-path:polygon(50% 0,100% 38%,70% 100%,18% 86%,0 30%)}
+#fx .card{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+#fx .slot{width:190px;height:190px;border-width:7px;outline:5px solid #fff;animation:fxPic .5s cubic-bezier(.2,1.5,.4,1) .1s both}
+#fx.r5 .slot,#fx.r6 .slot{width:230px;height:230px}
+#fx .rank{font:400 120px/1 Zen,serif;color:var(--c);-webkit-text-stroke:14px #fff;white-space:nowrap}
+#fx.r5 .rank{font-size:160px}#fx.r6 .rank{font-size:96px}
+#fx .rank b{display:inline-block;font-weight:400;animation:fxChar .4s cubic-bezier(.2,1.6,.4,1) both}
+#fx .name{font:400 36px/44px Zen,serif;-webkit-text-stroke:8px var(--ink);animation:fxName .4s .7s both}
+#fx.low .card{flex-direction:row;gap:22px}#fx.low .slot{width:96px;height:96px;border-width:4px;outline-width:3px}
+#fx.low .rank{font-size:60px;-webkit-text-stroke-width:9px}#fx.low .name{font-size:24px;line-height:32px}
+#fx.calm *,#fx.calm{animation:none}
+@keyframes fxBox{0%{opacity:0}4%,88%{opacity:1}100%{opacity:0}}
+@keyframes fxRays{from{transform:rotate(0) scale(.3)}8%{transform:rotate(6deg) scale(1)}to{transform:rotate(60deg) scale(1.1)}}
+@keyframes fxPic{from{transform:scale(3.2) rotate(-14deg);opacity:0}}
+@keyframes fxChar{from{transform:scale(4);opacity:0}}
+@keyframes fxName{from{transform:translateY(24px);opacity:0}}
+
 /* 掘る */
 #digger{right:14px;bottom:-10px;height:88%;max-height:330px;transform-origin:50% 100%}
 #find{left:16px;bottom:16px;width:270px}
@@ -261,6 +285,7 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
     <div id="notes" class="on" role="status"><div id="got" hidden></div><div id="toast" hidden></div></div>
     <div id="side"><button id="digMini">掘る</button><button id="toggle"></button></div>
   </div>
+  <div id="fx" aria-hidden="true" hidden></div>
 </div>
 
 <dialog id="help" aria-labelledby="helpT">

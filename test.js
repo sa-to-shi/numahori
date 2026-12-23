@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const html=fs.readFileSync(process.env.NUMA_HTML||path.join(__dirname,'index.html'),'utf8');
 const code=html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
-const G=new Function(code+`;return {KIND,DIG_LR,BOSS_LR,get S(){return S},set S(v){S=v;_st=null},get tally(){return tally},AREAS,SPECIES,SHOP,PARTS,STATS,
+const G=new Function(code+`;return {KIND,DIG_LR,BOSS_LR,get S(){return S},set S(v){S=v;_st=null},get tally(){return tally},get news(){return news},get bornTop(){return bornTop},AREAS,SPECIES,SHOP,PARTS,STATS,
  newState,rates,dig,hits,reroll,rerollTo,cap,quality,hatch,merge,mergeAll,hatchMerge,fodder,toggleParty,evolve,stats,advance,oreMult,bonusMul,endRun,diveRound,loadState,fmt,makeFoes,ivCap,rollTier,buy,buyAll,shopCost,relicLv,gain,scrapOre,newPiece,clickDig,rerollCost,stow,wear,scrap,stashOf,touch(){_st=null}}`)();
 module.exports=G;
 if(require.main!==module)return;
@@ -114,9 +114,9 @@ G.S=G.newState();G.S.diving=true;G.S.run={loop:0,f:50,hp:1e9,ore:0,eggs:0,foes:[
 // 強敵とボスの並び
 const line=f=>G.makeFoes(0,f).map(q=>q.t+q.k).join();
 assert.equal(line(5).replace(/\d/g,''),'e,e,e');assert.equal(line(10),'e0,e1,b0');assert.equal(line(20),'e1,e2,b1,b0');assert.equal(line(70),'e0,e1,e2,b6,b5,b4,b3,b2');assert.equal(line(100),'e3,e4,e5,b9,b8,b7,b6,b5');assert.equal(line(65).length,14);assert.equal(line(7)[0],'m');
-// 固有ドロップ率: ボス0.05%、強敵0.01%
-G.S=G.newState();G.S.diving=true;G.S.gear[0].atk=1e9;G.S.gear[0].hp=1e9;G.S.goal=10;G.touch();const b0=G.tally.items.gear||0,k0=G.tally.boss*.00005+G.tally.elite*.00001;for(let i=0;i<20;i++)G.advance(9e9);
-near((G.tally.items.gear||0)-b0,G.tally.boss*.00005+G.tally.elite*.00001-k0,.45,'固有ドロップ');
+// 固有ドロップ率: ボスも強敵も0.01%
+G.S=G.newState();G.S.diving=true;G.S.gear[0].atk=1e9;G.S.gear[0].hp=1e9;G.S.goal=10;G.touch();const b0=G.tally.items.gear||0,k0=(G.tally.boss+G.tally.elite)*.0001;for(let i=0;i<20;i++)G.advance(9e9);
+near((G.tally.items.gear||0)-b0,(G.tally.boss+G.tally.elite)*.0001-k0,.25,'固有ドロップ');
 // 更新で種類が増えた時: 前のセーブの分は残り、増えた分は0で始まる
 {const o=JSON.parse(JSON.stringify(G.S)),n=o.relics.pop(),l=G.loadState(JSON.stringify(o));assert.equal(l.relics.length,218);assert.equal(l.relics[0],G.S.relics[0]);assert.equal(l.relics[217],0)}
 // ボーナス鉱石タイム: 平均10分に1回、30秒。細かく進めても留守でまとめても同じ割合。倍率は5〜50倍で、大きいほど出にくい
@@ -129,6 +129,8 @@ near((G.tally.items.gear||0)-b0,G.tally.boss*.00005+G.tally.elite*.00001-k0,.45,
  const o=JSON.parse(JSON.stringify(G.S));delete o.bonus;delete o.bonusX;assert.equal(G.loadState(JSON.stringify(o)).bonus,0);G.S=keep;G.touch()}
 // ボスのLR装備: 0.002%。落としたボスの物が倉庫に入る
 {const L=G.BOSS_LR,n0=G.S.relics.slice(L).reduce((a,b)=>a+b);near(n0,G.tally.boss*.00002,.9,'ボスのLR');assert(G.S.relics[L]>0&&G.S.relics[L+5]===0);assert(G.stashOf(3).some(x=>x.g.id===L))}
+// 演出の知らせ: 潜って得たLRと固有品が、得た数だけ入る。ペットは一番珍しい1匹だけ
+{assert(G.news.some(x=>x[0]==='lr'&&x[1]===G.BOSS_LR));assert(G.news.some(x=>x[0]==='item'&&x[1]==='gear'));assert(G.bornTop===null||G.bornTop.r>2)}
 // 7日分の留守計算が待たされない
 G.S=G.newState();G.S.diving=true;const t=Date.now();G.advance(9e9);console.log('7日分の計算',Date.now()-t,'ms');assert(Date.now()-t<5000);
 
