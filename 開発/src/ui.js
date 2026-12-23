@@ -76,8 +76,6 @@ let newVer='';
 function updated(v){newVer=v;say('新しい版を入れた。次に開くと変わる',15000);render()}   // Program.cs が exe を置き換えた後に呼ぶ
 function showFind(g){
   if(!g)return;
-  const d=$('digger');
-  if(ui.open&&ui.tab==='dig'&&!calm.matches&&!d.getAnimations().length)d.animate([{},{transform:'translateY(8px) rotate(-4deg)'},{}],260);
   const r=RARES.find(k=>g[k])||'',now=performance.now();
   if(g.show&&KIND[g.show.i].r>2)party(KIND[g.show.i].r,kindPic(g.show.i),KIND[g.show.i].n,g.show.first);
   if(now<find.until&&TIERS.indexOf(r)<TIERS.indexOf(find.r))return;        // レアの表示を通常の掘りで流さない
@@ -152,7 +150,7 @@ const RENDER={
     view('digScene','b'+S.site);
     const p=rates(),r=TIERS.indexOf(find.r);
     html('rates',['R','SR','SSR','UR','LR'].map((k,i)=>`<span class="r${i+1}"><i></i>${k}<b>${pct(p[k])}</b></span>`).join(''));
-    sites('sites',0,S.site);
+    sites('sites',0,S.site);drawMine();
     html('find',(find.img?`<div class="slot r${r}">${pic(find.img)}</div>`:'')+(find.name?`<div class="z on">${r>0?tier(r)+'<br>':''}${find.name}</div>`:'')
       +(find.text?`<p class="on">${find.text}</p>`:`<div class="z on">${AREAS[S.site].soil[S.items.pick?1:0]}</div><p class="on">おじさんを押すと掘れる。</p>`));
   },
@@ -280,7 +278,59 @@ function put(p,cx,y,w,h,flip){
 function bar(cx,y,w,v,c,h=6){dv.fillStyle='#10261f';dv.fillRect(cx-w/2,Math.max(3,y),w,h);dv.fillStyle=c;dv.fillRect(cx-w/2+1,Math.max(3,y)+1,Math.max(0,(w-2)*v),h-2)}
 // 「潜る」の上の画面いっぱいの戦い。奥にボス、手前に強敵か雑魚。低い窓では全体を縮める。
 // 下が切れた絵があるので、敵は全員、画面の下端に立たせる
-let poked=-1e9;const nudge=()=>performance.now()-poked<130?6:0;                // 押された時に、描いたおじさんを少し沈ませる
+// おじさん。押されると、ツルハシを振り上げて足元に打ち込む。y は足元、返すのは頭の高さ
+const DIG_MS=380;
+let poked=-1e9,swinging=false;
+function swing(){
+  if(calm.matches)return;
+  if(performance.now()-poked>DIG_MS*.6)poked=performance.now();              // 連打しても、打ち込むところまでは見せる
+  if(swinging)return;
+  swinging=true;
+  const step=()=>{
+    if(ui.open&&ui.tab==='dive')drawFight();else{drawStrip();if(ui.open&&ui.tab==='dig')drawMine()}
+    if(performance.now()-poked<DIG_MS)requestAnimationFrame(step);else swinging=false;
+  };
+  requestAnimationFrame(step);
+}
+function man(cx,y,w,h){
+  const t=(performance.now()-poked)/DIG_MS;
+  if(t>=1)return put(['hero',''],cx,y,w,h);
+  const up=Math.min(1,t/.3),hit=clamp((t-.3)/.14,0,1),back=clamp((t-.65)/.35,0,1),lean=(up*.07-hit*.23)*(1-back);
+  dv.save();dv.translate(cx,y+hit*(1-back)*h*.06);dv.rotate(lean);dv.translate(-cx,-y);
+  const top=put(['hero',''],cx,y,w,h);
+  dv.translate(cx,y-h*.45);dv.rotate(-.3+up*.8-hit*2.32);dv.globalAlpha=1-back;pickaxe(h*.58);
+  dv.restore();
+  if(t>.42){                                                                 // 土と鉱石のかけら。打ち込んだ所から弧を描いて飛ぶ
+    const p=(t-.42)/.58;
+    dv.save();dv.globalAlpha=1-p**4;dv.lineWidth=Math.max(1,h*.006);dv.strokeStyle='#10261f';
+    for(let i=0;i<11;i++){
+      const a=-2.75+i*.23,d=h*(.28+(i*7%5)*.1),s=h*(.018+(i*3%4)*.009),x=cx-h*.5+Math.cos(a)*d*p,q=y-h*.1+Math.sin(a)*d*p*2.6+h*.75*p*p;
+      dv.fillStyle=['#6b4a2f','#8f6a42','#efc22c','#503822'][i%4];
+      dv.beginPath();dv.moveTo(x-s,q);dv.lineTo(x-s*.2,q-s);dv.lineTo(x+s,q-s*.3);dv.lineTo(x+s*.5,q+s*.9);dv.closePath();dv.fill();dv.stroke();
+    }
+    dv.restore();
+  }
+  return top;
+}
+// 柄の端（握る所）を原点に、長さ l で上向きに描く
+function pickaxe(l){
+  const e=l*.045,wood=dv.createLinearGradient(-e,0,e,0),iron=dv.createLinearGradient(0,-l*1.12,0,-l*.78);
+  wood.addColorStop(0,'#5d3b20');wood.addColorStop(.45,'#b07c46');wood.addColorStop(1,'#6d4526');
+  iron.addColorStop(0,'#eef3f1');iron.addColorStop(.5,'#98a6a6');iron.addColorStop(1,'#54615f');
+  dv.lineWidth=Math.max(1.5,l*.022);dv.lineJoin='round';dv.strokeStyle='#10261f';
+  dv.beginPath();dv.rect(-e,-l*1.03,e*2,l*1.1);dv.fillStyle=wood;dv.fill();dv.stroke();
+  dv.beginPath();dv.moveTo(-l*.52,-l*.7);dv.quadraticCurveTo(-l*.3,-l*1.06,0,-l*1.07);dv.quadraticCurveTo(l*.3,-l*1.06,l*.46,-l*.76);
+  dv.quadraticCurveTo(l*.24,-l*.92,0,-l*.91);dv.quadraticCurveTo(-l*.26,-l*.92,-l*.52,-l*.7);dv.fillStyle=iron;dv.fill();dv.stroke();
+  dv.beginPath();dv.rect(-e*1.7,-l*1.1,e*3.4,l*.21);dv.fillStyle='#6f7d7b';dv.fill();dv.stroke();
+}
+// 「掘る」の上の画面。低い窓では縮める
+function drawMine(){
+  const c=$('mine'),W=548,H=Math.round(W*c.clientHeight/c.clientWidth)||400,h=Math.min(H*.88,376),w=h*238/324,b=$('digBtn').style;
+  if(c.height!==H*2)c.height=H*2;
+  dv=c.getContext('2d');dv.setTransform(2,0,0,2,0,0);dv.clearRect(0,0,W,H);
+  man(W-4-w/2,H+10,w,h);b.width=w/W*100+'%';b.height=h/H*100+'%';
+  dv=strip;
+}
 function drawFight(){
   const c=$('fight'),W=548,H=Math.round(W*c.clientHeight/c.clientWidth)||400,z=clamp(H/430,.55,1.1),r=S.run;
   if(c.height!==H*2)c.height=H*2;
@@ -294,7 +344,7 @@ function drawFight(){
     front.map((q,i)=>[q,i]).reverse().forEach(([q,i])=>n>1||boss.length?one(q,280-i*(boss.length?95:Math.min(110,215/(n-1))),150,boss.length?125:175-i%2*25):one(q,175,300,270));
   }
   [[372,100],[404,6],[334,10]].forEach(([x,up],i)=>{const p=petById(S.party[2-i]);if(p)put(petPic(p),x-step/2,H-up*z,96*z,82*z,1)});
-  const top=put(['hero',''],466-step,H+6-(!r&&beat?2:0)+nudge(),190*z,235*z),b=$('digFight').style;b.width=(W-466+95*z)/W*100+'%';b.height=235*z/H*100+'%';
+  const top=man(466-step,H+6-(!r&&beat?2:0),190*z,235*z),b=$('digFight').style;b.width=(W-466+95*z)/W*100+'%';b.height=235*z/H*100+'%';
   if(r)bar(466,top-14,120*z,clamp(r.hp/stats().hp,0,1),'#8ed04b',9);
   dv=strip;
 }
@@ -311,7 +361,7 @@ function drawStrip(){
     front.map((q,i)=>[q,i]).reverse().forEach(([q,i])=>one(q,(n>1||boss.length?272:190)-i*gap,133,n>1||boss.length?size:170,size));
   }
   [[352,112],[372,133],[322,133]].forEach(([x,y],i)=>{const p=petById(S.party[2-i]);if(p)put(petPic(p),x-step/2,y,62,52,1)});
-  const top=put(['hero',''],424-step,133+(!r&&beat?1:0)+nudge(),104,116);
+  const top=man(424-step,133+(!r&&beat?1:0),104,116);
   if(r)bar(424,top-9,70,clamp(r.hp/stats().hp,0,1),'#8ed04b');
 }
 
@@ -351,7 +401,7 @@ function tick(){
 
 // ----- 組み立て -----
 $('tabs').innerHTML=TABS.map(([k,n,i])=>`<button data-t="${k}">${pic([i,''])}${n}</button>`).join('');
-$('digger').src=$('hero').src=U.hero;view('heroBox','home');view('petScene','wood');view('shopScene','forge');
+$('hero').src=U.hero;view('heroBox','home');view('petScene','wood');view('shopScene','forge');
 $('heroBox').insertAdjacentHTML('beforeend',PARTS.map((n,i)=>`<button class="slot g" id="gs${i}" data-i="${i}" aria-label="${n}" style="${i%2?'right':'left'}:16px;top:${44+(i>>1)*63}px"><img id="gi${i}" alt=""><span class="n on" id="gq${i}"></span></button>`).join(''));
 const WARE={ore:'i_coins_copper',dig:'i_pick-axe',atk:'i_longsword',def:'i_shield_steel',hp:'i_potion_red_medium',egg:'egg'};
 $('shop').innerHTML=Object.keys(SHOP).map(k=>`<div class="ware"><div class="slot ${k==='egg'?'pet':''}">${pic([WARE[k],''])}</div><span>${LABEL[k]}</span><span class="z" id="sl-${k}"></span><button class="act" id="sb-${k}" aria-label="${LABEL[k]}を強化"></button></div>`).join('');
@@ -362,7 +412,7 @@ $('tabs').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.tab=b.datase
 $('dexSeg').onclick=ev=>{const d=ev.target.dataset.d;if(d){ui.dex=d;layout();render()}};
 $('dex').onclick=ev=>{const b=ev.target.closest('button');if(b){dexSel=b.dataset.k;refocus('dex',`[data-k="${dexSel}"]`)}};
 $('toggle').onclick=()=>{ui.open=!ui.open;layout();fit();render()};
-$('digBtn').onclick=$('digMini').onclick=$('digFight').onclick=()=>{if(stopped)return;const g=clickDig();poked=performance.now();showFind(g);showGot(g);render()};
+$('digBtn').onclick=$('digMini').onclick=$('digFight').onclick=()=>{if(stopped)return;const g=clickDig();swing();showFind(g);showGot(g);render()};
 $('sites').onclick=ev=>{const b=ev.target.closest('button');if(b){S.site=+b.dataset.l;refocus('sites',`[data-l="${S.site}"]`)}};
 $('dexRare').innerHTML=[1,2,3,4,5].map(r=>`<button class="r${r}" data-r="${r}">${TIERS[r]}</button>`).join('');
 $('dexRare').onclick=ev=>{const r=+ev.target.dataset.r;if(r){dexRare=r;render()}};

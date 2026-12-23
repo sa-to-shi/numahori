@@ -116,7 +116,8 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 @keyframes fxName{from{transform:translateY(24px);opacity:0}}
 
 /* 掘る */
-#digBtn{right:4px;bottom:-10px;height:88%;max-height:376px}#digger{height:100%;transform-origin:50% 100%}#digBtn:hover #digger{filter:brightness(1.1)}
+#mine{left:0;top:0;width:100%;height:100%}
+#digBtn{right:4px;bottom:0}
 #find{left:16px;bottom:16px;width:250px;pointer-events:none}
 #find .slot{width:74px;height:74px;margin-bottom:8px}
 #find .z{font-size:25px;line-height:30px}
@@ -212,7 +213,7 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
     </header>
     <main>
       <section id="t-dig">
-        <div class="scene" id="digScene"><button id="digBtn" aria-label="掘る"><img id="digger" alt="" draggable="false"></button><div id="find"></div></div>
+        <div class="scene" id="digScene"><canvas id="mine" width="1096" aria-hidden="true"></canvas><button id="digBtn" aria-label="掘る"></button><div id="find"></div></div>
         <div class="sites" id="sites" aria-label="掘る沼"></div>
         <div id="rates" aria-label="現在の確率"></div>
       </section>
