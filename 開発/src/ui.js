@@ -138,7 +138,7 @@ function dexCell(key){
     t:(k.u?k.u[2]+'<br>':'')+`見つけた数 ${fmt(S.relics[a])}　Lv${l}: ${LABEL[st]} +${parseFloat((lvUp(k)*l*(k.p===3?1:100)).toFixed(1))}%<br><span class="dim">${fmt(2**l)}個で次のLv</span>`}}
   if(kind==='boss'){const k=KIND[BOSS_LR+b],l=relicLv(S.relics[BOSS_LR+b]);return {p:bossPic(a,b),n:bossName(a,b),ok:S.beat[a+'-'+b],h:`${AREAS[a].n} ${b*10+10}階にいる。`,
     t:`${AREAS[a].n} ${b*10+10}階　${ITEMS[BOSSES[b].drop].n} ${pct(DROP.b)}<br>${tier(5)}${k.n}（${PARTS[k.p]}） ${pct(DROP.l)}${l?'　Lv'+l:''}<br>${k.u[2]}`}}
-  const d=S.dex[a],s=SPECIES[a];return {p:petArt(a,d.e,d.s),n:s.names[Math.max(0,d.e)],t:`特技: ${LABEL[s.t[0]]}${d.s?'<br>色違いあり':''}`,ok:d.e>=0,r:Math.max(d.r,s.r),h:tier(s.r)+AREAS[s.a].n+'が開くと生まれる。'};
+  const d=S.dex[a],s=SPECIES[a];return {p:petArt(a,d.e,d.s),n:s.names[Math.max(0,d.e)],t:`特技: ${LABEL[s.t[0]]}${d.s?'<br>色違いあり':''}`,ok:d.e>=0,r:Math.max(d.r,s.r),h:tier(s.r)+AREAS[s.a].n+'を掘っている時に、卵から生まれる。'};
 }
 // 沼の並び。行ける沼だけを出し、1つしかない間は出さない。from=何番目の沼から数えるか
 function sites(id,from,cur){
@@ -200,7 +200,7 @@ const RENDER={
         <button class="btn" data-a="merge" ${f?'':'disabled'}>同種と合成（${f}）</button>
         ${S.items.fruit?'<button class="btn" data-a="evo">進化の実</button>':''}</div>`);
     }else html('petCard','<p>掘って出た卵の化石をかえすと、ペットが生まれる。</p>');
-    set('petMsg',petMsg);
+    set('petMsg',petMsg||AREAS[S.site].n+'のペットが生まれる。');
   },
   dive(){
     const r=S.run,b=S.best-1,n=AREAS.length,lap=Math.floor(S.loop/n),loop=r?r.loop:S.loop,a=areaOf(loop);

@@ -1,6 +1,6 @@
 "use strict";
 // ===== ゲームの計算（画面には触らない。test.js から単体で読み込む） =====
-const SAVE_KEY='numahori-save3', ROUND=.25, FLOORS=100, GATE=50, BOX=60, PARTY=3, FLAME_USES=20, STASH=8;   // STASH=倉庫に部位ごとにしまえる数
+const SAVE_KEY='numahori-save3', ROUND=.25, FLOORS=100, GATE=50, BOX=100, PARTY=3, FLAME_USES=20, STASH=8;   // STASH=倉庫に部位ごとにしまえる数
 const MAX_AWAY=7*86400;            // shortcut: 留守の計算は7日分まで。もっと長く空ける人が出たら伸ばす
 const RARES=['LR','UR','SSR','SR','R'];
 const BASE={R:.005,SR:.0005,SSR:.0003,UR:.0001,LR:.00005};
@@ -60,8 +60,9 @@ const lvUp=k=>LV_UP[k.r]*(k.p===3?20:1);                 // 会心率だけは%�
 
 const IVS=['atk','def','spd'], IV_NAME={atk:'攻撃',def:'防御',spd:'素早さ'};
 // セーブは種類を番号で覚えているので、足す時は必ず一番後ろに足す。
-// どの沼にも N から LR までいる。レア度を掘る時と同じ rates() で決めてから、そのレア度の種類を選ぶ
-// a=どの沼まで開くと生まれるか r=レア度 m=個体値の効き t=特技（個体値が31で書いてある値になる）
+// どの沼にも N から LR までいる。レア度を掘る時と同じ rates() で決めてから、今掘っている沼（S.site）のそのレア度の種類を選ぶ。
+// 全種類そろっても箱（BOX）に空きが残るようにする
+// a=どの沼にいるか r=レア度 m=個体値の効き t=特技（個体値が31で書いてある値になる）
 const SPECIES=[
   {a:0,r:0,names:['ヌマブタ','ドロブタ','オオヌシイノシシ'],m:{atk:1,def:1,spd:1},t:['ore',.1]},
   {a:0,r:0,names:['イシガメ','ヨロイガメ','ガンバンガメ'],m:{atk:.8,def:1.4,spd:.8},t:['def',.1]},
@@ -350,7 +351,8 @@ function scrap(x){
 const ivCap=()=>31+S.items.seed;
 const petPower=p=>p.atk+p.def+p.spd;
 const petById=id=>S.pets.find(p=>p.id===id);
-const petMul=p=>(1+.3*p.evo)*(p.shiny?1.2:1)*GEAR_MUL[p.r];   // 進化・色違い・レア度による効きの倍率
+const PET_POWER=.5;                                       // ペット全体の強さ。数値と特技の両方、画面の数字にも掛かる
+const petMul=p=>PET_POWER*(1+.3*p.evo)*(p.shiny?1.2:1)*GEAR_MUL[p.r];   // 進化・色違い・レア度による効きの倍率
 const inParty=p=>S.party.includes(p.id);
 // 特技の効き。自動発掘だけは1匹で+100%まで（上げすぎると確率の低さが消える）
 const trait=p=>{const [k,v]=SPECIES[p.sp].t,x=v*petMul(p)*petPower(p)/93;return k==='dig'?Math.min(1,x):x};
@@ -364,7 +366,7 @@ function rollTier(){
 function hatch(){
   if(S.eggs<1||S.pets.length>=BOX)return null;
   S.eggs--;
-  const r=rollTier(),iv=()=>r*5+Math.floor(Math.random()*(32-r*5)),pool=SPECIES.map((s,i)=>s.a<=S.loops&&s.r===r?i:-1).filter(i=>i>=0);   // レア度が1つ上がるごとに最低値も5上がる
+  const r=rollTier(),iv=()=>r*5+Math.floor(Math.random()*(32-r*5)),pool=SPECIES.map((s,i)=>s.a===S.site&&s.r===r?i:-1).filter(i=>i>=0);   // レア度が1つ上がるごとに最低値も5上がる
   const p={id:S.nextId++,sp:pool[Math.floor(Math.random()*pool.length)],atk:iv(),def:iv(),spd:iv(),evo:0,shiny:Math.random()<.01,r};
   S.pets.push(p);note(p);
   if(p.r>2&&p.r>(bornTop?bornTop.r:0))bornTop={...p};     // 合成で変わる前の姿で残す

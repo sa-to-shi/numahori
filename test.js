@@ -98,16 +98,19 @@ assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7
 
 // ペット: 元の数値は0〜31（レア度1つごとに最低値が5上がる）、合成で下がらない、上限を超えない、同行中の3匹は消えない
 G.S=G.newState();
-for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());assert.equal(G.S.pets.length,60);const a=[...G.S.party];assert.equal(a.length,3);G.mergeAll();assert(a.every(id=>G.S.pets.some(p=>p.id===id)));assert(G.S.pets.length<=12)}
+for(let r=0;r<300;r++){G.S.eggs=199;while(G.hatch());assert.equal(G.S.pets.length,100);const a=[...G.S.party];assert.equal(a.length,3);G.mergeAll();assert(a.every(id=>G.S.pets.some(p=>p.id===id)));assert(G.S.pets.length<=12)}
 assert(G.S.pets.every(p=>p.atk<=31&&p.def<=31&&p.spd<=31&&G.SPECIES[p.sp].a===0));
 const out=G.S.pets.find(p=>!G.S.party.includes(p.id));assert(!G.toggleParty(out));G.toggleParty(G.S.pets.find(p=>G.S.party.includes(p.id)));assert(G.toggleParty(out));
-G.S.items.seed=5;G.S.loops=7;for(let r=0;r<300;r++){G.S.eggs=99;while(G.hatch());G.mergeAll()}
+G.S.items.seed=5;G.S.loops=7;for(let r=0;r<300;r++){G.S.site=r%8;G.S.eggs=199;while(G.hatch());G.mergeAll()}
 assert(G.S.pets.every(p=>p.atk<=36)&&G.S.pets.some(p=>p.atk>31)&&G.S.dex.every((d,i)=>d.e===0||G.SPECIES[i].r>1));for(const p of G.S.pets)assert(p.r===G.SPECIES[p.sp].r&&[p.atk,p.def,p.spd].every(v=>v>=p.r*5));
+// 掘っている沼のペットだけが生まれる。全種類そろい、同じ種類を3匹連れていても、まだかえせる
+G.S=G.newState();G.S.loops=7;for(let a=0;a<8;a++){G.S.site=a;G.S.pets=[];G.S.eggs=99;while(G.hatch());assert(G.S.pets.length===99&&G.S.pets.every(p=>G.SPECIES[p.sp].a===a))}
+{G.S=G.newState();const one=(id,sp)=>({id,sp,atk:31,def:31,spd:31,evo:0,shiny:false,r:G.SPECIES[sp].r});G.S.pets=[...G.SPECIES.map((_,i)=>one(i+1,i)),one(98,0),one(99,0)];G.S.party=[1,98,99];G.S.nextId=100;G.S.eggs=20000;const t=Date.now();assert.equal(G.hatchMerge(),20000);assert(Date.now()-t<3000)}
 // ペットのレア度: 掘る時と同じ確率。合成で良い方を引き継ぐ。強さに掛かる
 G.S=G.newState();const tc=[0,0,0,0,0,0];G.S.items.stone=18;G.touch();for(let i=0;i<1e6;i++)tc[G.rollTier()]++;near(tc[1]/1e6,.05,.03,'ペットR');near(tc[2]/1e6,.005,.07,'ペットSR');near(tc[3]/1e6,.003,.12,'ペットSSR');near(tc[5]/1e6,.0005,.3,'ペットLR');assert.equal(tc.length,6);G.S.items.stone=0;
 const pet=(id,r)=>({id,sp:0,atk:31,def:31,spd:31,evo:0,shiny:false,r});
-G.S.gear.forEach(g=>{g.atk=0});G.S.pets=[pet(1,0),pet(2,4)];G.S.party=[1];G.touch();near(G.stats().atk,10,1e-9,'N');
-G.S.lock=[];G.mergeAll();assert.equal(G.S.pets.length,1);assert.equal(G.S.pets[0].r,4);near(G.stats().atk,25,1e-9,'UR');assert.equal(G.S.dex[0].r,4);
+G.S.gear.forEach(g=>{g.atk=0});G.S.pets=[pet(1,0),pet(2,4)];G.S.party=[1];G.touch();near(G.stats().atk,7.5,1e-9,'N');
+G.S.lock=[];G.mergeAll();assert.equal(G.S.pets.length,1);assert.equal(G.S.pets[0].r,4);near(G.stats().atk,15,1e-9,'UR');assert.equal(G.S.dex[0].r,4);
 G.S=G.newState();G.S.loops=7;G.S.eggs=5000;assert.equal(G.hatchMerge(),5000);assert(G.S.eggs===0&&G.S.pets.length<=59);
 
 // 敗北で半分失う。帰還なら全部残る
