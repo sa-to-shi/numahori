@@ -125,12 +125,12 @@ const RENDER={
   },
   gear(){
     const st=stats(),i=ui.gear,cost=rerollCost(i),kept=stashOf(i),stashOn=gearTab==='stash',moreOn=gearTab==='more';
-    if(!kept.includes(stashSel))stashSel=kept[0]||null;
-    const g=stashOn?stashSel&&stashSel.g:S.gear[i],q=g?quality(i,g):'';
+    if(!kept.includes(stashSel))stashSel=null;                               // null は今着けている装備
+    const g=stashOn&&stashSel?stashSel.g:S.gear[i];
     PARTS.forEach((n,j)=>{const k=quality(j);$('gs'+j).className='slot g r'+(S.gear[j].r||0);src('gi'+j,gearPic(j,S.gear[j]));press('gs'+j,j===i);set('gq'+j,k)});
     html('stats',[['攻撃力',st.atk],['防御力',st.def],['体力',st.hp]].map(([a,v])=>`<span>${a}<b>${fmt(v)}</b></span>`).join(''));
-    html('gName',g?(g.r?tier(g.r):'')+gearName(i,g):PARTS[i]+'の倉庫');
-    const u=g&&g.id!=null&&KIND[g.id].u;$('gSkill').hidden=!u||moreOn;html('gSkill',u?u[2]:'');press('gLock',S.lock[i]);
+    html('gName',(g.r?tier(g.r):'')+gearName(i,g));
+    const u=g.id!=null&&KIND[g.id].u;$('gSkill').hidden=!u||moreOn;html('gSkill',u?u[2]:'');press('gLock',S.lock[i]);
     for(const b of $('gearSeg').children)b.setAttribute('aria-pressed',b.dataset.g===gearTab);
     $('stash').hidden=$('stashBtns').hidden=!stashOn;$('more').hidden=!moreOn;$('gLines').hidden=moreOn;
     $('rollBtns').hidden=$('gearMsg').hidden=stashOn||moreOn;
@@ -140,11 +140,11 @@ const RENDER={
       return;
     }
     if(stashOn){
-      html('stash',Array.from({length:Math.max(STASH,kept.length)},(_,n)=>{const x=kept[n];if(!x)return '<div class="slot no"></div>';const r=quality(i,x.g);
-        return `<button class="slot r${x.g.r||0}" data-n="${n}" aria-pressed="${x===stashSel}" aria-label="${TIERS[x.g.r||0]} ${gearName(i,x.g)} 評価${r}">${pic(gearPic(i,x.g))}<span class="n on">${r}</span></button>`}).join(''));
+      const cell=(x,n,on)=>{const r=quality(i,x);return `<button class="slot r${x.r||0}" data-n="${n}" aria-pressed="${on}" aria-label="${n<0?'着用中 ':''}${TIERS[x.r||0]} ${gearName(i,x)} 評価${r}">${pic(gearPic(i,x))}${n<0?'<span class="now on">今</span>':''}<span class="n on">${r}</span></button>`};
+      html('stash',cell(S.gear[i],-1,!stashSel)+Array.from({length:Math.max(STASH,kept.length)},(_,n)=>kept[n]?cell(kept[n].g,n,kept[n]===stashSel):'<div class="slot no"></div>').join(''));
       $('stow').disabled=bare(i)||kept.length>=STASH;$('wear').disabled=$('scrap').disabled=!stashSel;
     }
-    html('gLines',!g?'<p class="dim">まだ何もない。</p>':STATS.map(k=>{const v=g[k],c=cap(i,k,g),x=v/c,f=k==='dig'?n=>(n/100).toFixed(2):fmt;return `<div class="ln"><span>${LABEL[k]}</span><div class="bar ${x>=.9?'hot':''}"><i style="width:${Math.min(100,x*100)}%"></i></div><span>${f(v)}<span class="dim"> / ${f(c)}${UNIT(k)}</span></span></div>`}).join(''));
+    html('gLines',STATS.map(k=>{const v=g[k],c=cap(i,k,g),x=v/c,f=k==='dig'?n=>(n/100).toFixed(2):fmt;return `<div class="ln"><span>${LABEL[k]}</span><div class="bar ${x>=.9?'hot':''}"><i style="width:${Math.min(100,x*100)}%"></i></div><span>${f(v)}<span class="dim">${stashOn&&stashSel?'　今 '+f(S.gear[i][k]):' / '+f(c)}${UNIT(k)}</span></span></div>`}).join(''));
     set('reroll','振り直す　鉱石'+fmt(cost));$('reroll').disabled=S.lock[i]||S.ore<cost;
     set('aim',S.aim?S.aim+'が出るまで':'1回ずつ');
     $('flame').hidden=!S.items.flame;press('flame',S.useFlame);set('flameTxt','炎 残り'+S.items.flame);
@@ -315,7 +315,7 @@ $('dexSites').onclick=ev=>{const b=ev.target.closest('button');if(b){dexArea=+b.
 $('heroBox').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.gear=+b.dataset.i;gearMsg='';saveUi();render()}};
 $('reroll').onclick=()=>{const i=ui.gear,c=rerollTo(i,S.aim);gearMsg=S.aim&&c?c+'回振り直した。':'';render()};
 $('gearSeg').onclick=ev=>{const g=ev.target.dataset.g;if(g){gearTab=g;render()}};
-$('stash').onclick=ev=>{const b=ev.target.closest('button');if(b){stashSel=stashOf(ui.gear)[b.dataset.n];refocus('stash',`[data-n="${b.dataset.n}"]`)}};
+$('stash').onclick=ev=>{const b=ev.target.closest('button');if(b){stashSel=stashOf(ui.gear)[b.dataset.n]||null;refocus('stash',`[data-n="${b.dataset.n}"]`)}};
 $('stow').onclick=()=>{stashSel=stow(ui.gear)||stashSel;save();render()};
 $('wear').onclick=()=>{const n=stashOf(ui.gear).indexOf(stashSel);wear(stashSel);stashSel=stashOf(ui.gear)[n]||null;save();render()};
 $('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,stashSel.g)+'（評価'+quality(ui.gear,stashSel.g)+'）を捨てますか？\n元に戻せません。')){scrap(stashSel);save();render()}};
