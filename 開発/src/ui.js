@@ -78,14 +78,14 @@ function showFind(g){
   if(now<find.until&&TIERS.indexOf(r)<TIERS.indexOf(find.r))return;        // レアの表示を通常の掘りで流さない
   const s=g.show,k=s&&KIND[s.i],boost=g.SSR*2+g.UR*20+g.LR*100;
   find={r,until:now+(HOLD[r]||(g.pile?500:0)),img:s?kindPic(s.i):null,name:s?k.n:g.pile?'素材の山':'',
-    text:(k&&k.u?k.u[2]+'<br>':'')+(s&&!s.kept?'倉庫が一杯なので持ち帰らなかった<br>':'')+'鉱石+'+fmt(g.ore)+(g.eggs?'　卵の化石+'+fmt(g.eggs):'')+(boost?'<br>鉱石の量がずっと+'+boost+'%':'')};
+    text:(k&&k.u?k.u[2]+'<br>':'')+(s&&!s.kept?'倉庫が一杯なので鉱石にした<br>':'')+'鉱石+'+fmt(g.ore)+(g.eggs?'　卵の化石+'+fmt(g.eggs):'')+(boost?'<br>鉱石の量がずっと+'+boost+'%':'')};
   if(s&&k.r>2)say(r+' '+k.n+'を掘り当てた！',HOLD[r]);
 }
 
 // 帯の「掘る」で得た物を、帯の中に出す。SSR以上の名前は say が長く出すので、ここでは重ねない
 function showGot(g){
   const s=g.show,k=s&&KIND[s.i],n=RARES.reduce((a,r)=>a+g[r],0),named=k&&k.r<3;
-  html('got',(named?`<div class="slot r${k.r}">${pic(kindPic(s.i))}</div>`:'')+`<div>${named?tier(k.r)+k.n+(n>1?'　ほか'+fmt(n-1)+'個':'')+(s.kept?'':'（倉庫が一杯）')+'<br>':''}鉱石+${fmt(g.ore)}${g.eggs?'　卵の化石+'+fmt(g.eggs):''}</div>`);
+  html('got',(named?`<div class="slot r${k.r}">${pic(kindPic(s.i))}</div>`:'')+`<div>${named?tier(k.r)+k.n+(n>1?'　ほか'+fmt(n-1)+'個':'')+(s.kept?'':'（鉱石にした）')+'<br>':''}鉱石+${fmt(g.ore)}${g.eggs?'　卵の化石+'+fmt(g.eggs):''}</div>`);
   gotEnd=performance.now()+3000;
   if(!calm.matches)$('got').animate([{transform:'translateY(6px)'},{}],120);   // 同じ数が続いても、押すたびに変わったと分かるように
 }

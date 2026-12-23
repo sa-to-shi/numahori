@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const html=fs.readFileSync(process.env.NUMA_HTML||path.join(__dirname,'index.html'),'utf8');
 const code=html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 const G=new Function(code+`;return {KIND,DIG_LR,BOSS_LR,get S(){return S},set S(v){S=v;_st=null},get tally(){return tally},AREAS,SPECIES,SHOP,PARTS,STATS,
- newState,rates,dig,hits,reroll,rerollTo,cap,quality,hatch,merge,mergeAll,hatchMerge,fodder,toggleParty,evolve,stats,advance,oreMult,bonusMul,endRun,diveRound,loadState,fmt,makeFoes,ivCap,rollTier,buy,buyAll,shopCost,relicLv,gain,newPiece,clickDig,rerollCost,stow,wear,scrap,stashOf,touch(){_st=null}}`)();
+ newState,rates,dig,hits,reroll,rerollTo,cap,quality,hatch,merge,mergeAll,hatchMerge,fodder,toggleParty,evolve,stats,advance,oreMult,bonusMul,endRun,diveRound,loadState,fmt,makeFoes,ivCap,rollTier,buy,buyAll,shopCost,relicLv,gain,scrapOre,newPiece,clickDig,rerollCost,stow,wear,scrap,stashOf,touch(){_st=null}}`)();
 module.exports=G;
 if(require.main!==module)return;
 const near=(a,b,t,m)=>assert(Math.abs(a-b)<=t*b,`${m}: ${a} / 期待 ${b}`);
@@ -66,6 +66,14 @@ for(let i=0;i<50;i++)G.gain(6,1,0);assert(G.S.stash.includes(mine)&&G.stashOf(0)
 assert.equal(G.gain(0,1,0).kept,false);for(let a=0;a<8;a++)assert(G.gain(a*24+18,1,a).kept);for(const i of [G.DIG_LR,G.DIG_LR+4,G.DIG_LR+10,G.BOSS_LR+6])assert(G.gain(i,1,0).kept);
 assert.equal(G.stashOf(0).length,13);assert(G.S.stash.includes(mine));for(let i=0;i<500;i++)G.gain(18,1,0);assert.equal(G.stashOf(0).length,13);assert.equal(new Set(G.stashOf(0).map(x=>x.g.id)).size,13);
 assert.deepEqual(G.loadState(JSON.stringify(G.S)),G.S);
+// あふれた装備は、捨てた時と同じ鉱石になる。入らなかった物も、入れ替わった物も、20個を超えた分も
+{G.S=G.newState();const put=(...a)=>{const ore=G.S.ore,t=G.tally.ore,r=G.gain(...a);near(G.S.ore-ore,r.ore,1e-6,'増えた鉱石');near(G.tally.ore-t,r.ore,1e-3,'集計');return r};
+ for(let i=0;i<8;i++)assert.equal(put(6,1,0).ore,0);                        // 空きがあるうちは0
+ const sr=()=>G.scrapOre({g:{r:2,a:0}}),r1=()=>G.scrapOre({g:{r:1,a:0}});
+ let r=put(0,1,0);assert(!r.kept&&r.ore===r1());                            // 弱くて入らない
+ r=put(12,1,0);assert(r.kept&&r.ore===sr());                                // SSRがSRと入れ替わり、SRが鉱石に
+ r=put(0,50,0);assert.equal(r.ore,50*r1());
+ const all=G.S.ore,g=G.dig(1e6);near(G.S.ore-all,g.ore,1e-6,'表示の鉱石')}
 // レア度が高いほど、奥の沼ほど、上限が高い
 assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7})>G.cap(0,'atk',{r:1,a:0})&&G.cap(0,'atk',{r:1,a:0})>G.cap(0,'atk',{}));
 // 固有能力: 着けている間だけ効く

@@ -191,17 +191,22 @@ function dig(n){
 // 掘り当てた数を、今掘っている沼の、そのレア度の種類に振り分ける
 function unearth(r,n,got){
   const ids=r==='LR'?[0,1].map(i=>DIG_LR+S.site*2+i):PARTS.map((_,p)=>S.site*24+(TIERS.indexOf(r)-1)*6+p);
-  ids.forEach((i,x)=>{const c=hits(n,1/(ids.length-x));n-=c;if(c)got.show=gain(i,c,S.site)});
+  ids.forEach((i,x)=>{const c=hits(n,1/(ids.length-x));n-=c;if(c){got.show=gain(i,c,S.site);got.ore+=got.show.ore}});
 }
-// 装備を c 個手に入れる。図鑑に数え、実物は倉庫に入れる
+// 装備を c 個手に入れる。図鑑に数え、実物は倉庫に入れる。あふれた分は、捨てた時と同じ鉱石になる
 function gain(i,c,a){
   const old=relicLv(S.relics[i]);S.relics[i]+=c;
   const lv=relicLv(S.relics[i]);
   if(lv!==old)dirty();
   if(!old)tally.found.push(KIND[i].n);
-  let kept=false;
-  for(let j=Math.min(c,20);j--;)kept=keepNew(newPiece(i,a))||kept;   // shortcut: 1度に同じ物が20個を超えたら、数値を決めるのは20個まで。今の確率では起きない
-  return {i,lv,first:!old,up:lv!==old,kept};
+  let kept=false,ore=Math.max(0,c-20)*scrapOre({g:{r:KIND[i].r,a}});   // shortcut: 1度に同じ物が20個を超えたら、数値を決めるのは20個まで。残りは鉱石にする
+  for(let j=Math.min(c,20);j--;){
+    const x={i:KIND[i].p,lock:false,g:newPiece(i,a)},out=keepNew(x);
+    if(out!==x)kept=true;
+    if(out)ore+=scrapOre(out);
+  }
+  S.ore+=ore;tally.ore+=ore;
+  return {i,lv,first:!old,up:lv!==old,kept,ore};
 }
 function newPiece(i,a){
   const g={id:i,r:KIND[i].r,a},c={};
@@ -256,16 +261,17 @@ function rerollTo(i,aim){
 // 倉庫。装備は中身ごと丸ごとしまうので、項目が増えてもそのまま残る
 const bare=i=>!S.gear[i].r&&STATS.every(k=>S.gear[i][k]<=1);   // しまった後の間に合わせの装備。最低値なので、ただの振り直しにはならない
 const stashOf=i=>S.stash.filter(x=>x.i===i);
-// 掘り出した装備を入れる。一杯なら、自分でしまった物とUR以上を除いて一番弱い物と入れ替える。それより弱ければ持ち帰らない。
-// UR以上は一杯でも入れるが、同じ物は強い方だけを残す（セーブが膨らみ続けないように）
+// 掘り出した装備を入れる。一杯なら、自分でしまった物とUR以上を除いて一番弱い物と入れ替える。それより弱ければ入れない。
+// UR以上は一杯でも入れるが、同じ物は強い方だけを残す（セーブが膨らみ続けないように）。
+// あふれた方を返す（入れ替わった物か、入らなかった x 自身。あふれなければ null）
 const worth=x=>(x.g.r||0)*10+avg(fill(x.i,x.g));
-function keepNew(g){
-  const x={i:KIND[g.id].p,lock:false,g},list=stashOf(x.i);
-  if(list.length<STASH){S.stash.push(x);return true}
+function keepNew(x){
+  const g=x.g,list=stashOf(x.i);
+  if(list.length<STASH){S.stash.push(x);return null}
   const same=g.r>3&&list.find(y=>!y.own&&y.g.id===g.id),low=same||list.filter(y=>!y.own&&(y.g.r||0)<4).sort((y,z)=>worth(y)-worth(z))[0];
-  if(!low&&g.r>3){S.stash.push(x);return true}
-  if(!low||worth(low)>=worth(x))return false;
-  S.stash[S.stash.indexOf(low)]=x;return true;
+  if(!low&&g.r>3){S.stash.push(x);return null}
+  if(!low||worth(low)>=worth(x))return x;
+  S.stash[S.stash.indexOf(low)]=x;return low;
 }
 function stow(i){
   if(bare(i)||stashOf(i).length>=STASH)return null;
