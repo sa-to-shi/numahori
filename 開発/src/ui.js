@@ -297,7 +297,7 @@ function tick(){
 $('tabs').innerHTML=TABS.map(([k,n,i])=>`<button data-t="${k}">${pic([i,''])}${n}</button>`).join('');
 $('digger').src=$('hero').src=U.hero;view('heroBox','home');view('petScene','wood');view('shopScene','forge');
 $('boss').onload=ev=>{ev.target.style.maxHeight=ev.target.naturalHeight*1.8+'px'};   // 小さい絵を引き伸ばしすぎない
-$('heroBox').insertAdjacentHTML('beforeend',PARTS.map((n,i)=>`<button class="slot g" id="gs${i}" data-i="${i}" aria-label="${n}" style="${i%2?'right':'left'}:16px;top:${44+(i>>1)*71}px"><img id="gi${i}" alt=""><span class="n on" id="gq${i}"></span></button>`).join(''));
+$('heroBox').insertAdjacentHTML('beforeend',PARTS.map((n,i)=>`<button class="slot g" id="gs${i}" data-i="${i}" aria-label="${n}" style="${i%2?'right':'left'}:16px;top:${44+(i>>1)*63}px"><img id="gi${i}" alt=""><span class="n on" id="gq${i}"></span></button>`).join(''));
 const WARE={ore:'i_coins_copper',dig:'i_pick-axe',atk:'i_longsword',def:'i_shield_steel',hp:'i_potion_red_medium',egg:'egg'};
 $('shop').innerHTML=Object.keys(SHOP).map(k=>`<div class="ware"><div class="slot ${k==='egg'?'pet':''}">${pic([WARE[k],''])}</div><span>${LABEL[k]}</span><span class="z" id="sl-${k}"></span><button class="act" id="sb-${k}" aria-label="${LABEL[k]}を強化"></button></div>`).join('');
 
