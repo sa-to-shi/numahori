@@ -15,7 +15,7 @@ body{margin:0;background:#9fc4b4;color:var(--ink);overflow:hidden;font:15px/21px
 h2,h3,p,dl,dd{margin:0;font-weight:400}
 img{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.z,button,h3,#where,#toast,#got{font-family:Zen,"BIZ UDPGothic",serif}
+.z,button,h3,#where,#bonus,#toast,#got{font-family:Zen,"BIZ UDPGothic",serif}
 .on{color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 .dim{color:var(--soft)}
 .r0{--c:#8a9a90}.r1{--c:#4fa866}.r2{--c:#efc22c}.r3{--c:#e0452f}.r4{--c:#d22f8c}.r5{--c:#17b3d1}
@@ -78,7 +78,8 @@ nav [aria-pressed=true]{background:var(--ink);color:#fff}
 #strip{position:relative;flex:none;height:132px;cursor:grab;user-select:none;overflow:hidden}
 #panel:not([hidden])+#strip{border-top:3px solid var(--ink);height:135px}
 #strip canvas{display:block;width:478px;height:132px}
-#where{position:absolute;left:8px;top:4px;font-size:17px}
+#top{position:absolute;left:8px;top:4px;display:flex;gap:10px;font-size:17px;line-height:24px;white-space:nowrap;pointer-events:none}
+#bonus{background:#efc22c;padding:0 8px}
 #notes{position:absolute;left:8px;bottom:5px;max-width:460px;font-size:18px;line-height:24px;pointer-events:none}
 #toast{color:#fff3a0}
 #got:not([hidden]){display:flex;align-items:center;gap:8px}#got .slot{flex:none;width:46px;height:46px}
@@ -248,7 +249,7 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
 
   <div id="strip">
     <canvas id="diveView" width="956" height="264" aria-hidden="true"></canvas>
-    <span id="where" class="on"></span>
+    <div id="top"><span id="where" class="on"></span><span id="bonus" hidden></span></div>
     <div id="notes" class="on" role="status"><div id="got" hidden></div><div id="toast" hidden></div></div>
     <div id="side"><button id="digMini">掘る</button><button id="toggle"></button></div>
   </div>

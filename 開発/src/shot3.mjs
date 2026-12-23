@@ -28,11 +28,11 @@ try{
  await ev(`toast.until=0;$('digMini').click()`);await shot('u3g');console.log('帯の掘る',await ev(`$('got').hidden+' '+$('got').textContent`),'/ 掘る画面では隠れる',await ev(`$('tabs').children[0].click();$('digMini').hidden+' '+$('got').hidden`));
  await ev(`$('tabs').children[2].click();{const g=dig(1);g.R=3;g.show={i:4,kept:true};showGot(g);render()}`);await shot('u3r');
  await ev(`$('tabs').children[1].click();{const o=S.ore;S.ore=30;render();window.o=o}`);await shot('u2p');await ev(`S.ore=window.o;render()`);
- await tab(3,'u4');await tab(4,'u5');await tab(5,'u6');await ev(`$('dexSeg').children[1].click()`);await shot('u7');await ev(`$('dexSeg').children[2].click()`);await shot('u8');await ev(`$('dexSeg').children[3].click()`);await wait(100);await shot('u8b');await tab(6,'u9');
+ await ev('S.bonus=24;S.bonusX=15;toast.until=0');await tab(0,'u1b');await tab(3,'u4b');await ev('S.bonus=0;toast.until=0');await tab(3,'u4');await tab(4,'u5');await tab(5,'u6');await ev(`$('dexSeg').children[1].click()`);await shot('u7');await ev(`$('dexSeg').children[2].click()`);await shot('u8');await ev(`$('dexSeg').children[3].click()`);await wait(100);await shot('u8b');await tab(6,'u9');
  console.log('溢れ',await ev(`TABS.map(([k],i)=>{$('tabs').children[i].click();const m=document.querySelector('main');if(k==='gear')$('gearSeg').children[1].click();return k+' '+m.scrollWidth+'/'+m.clientWidth+' h'+m.scrollHeight+'/'+m.clientHeight}).join(' | ')`));
  await ev(`$('tabs').children[1].click()`);await size(380,560);await wait(200);await shot('u10');
  await size(1200,1100);await ev(`$('tabs').children[6].click();for(let i=0;i<3;i++)$('size').children[2].click()`);await wait(200);await shot('u11');console.log('倍率',await ev(`ui.zoom+' '+$('app').getBoundingClientRect().width+'x'+$('app').getBoundingClientRect().height`));
- await ev(`$('size1').click();$('toggle').click()`);await size(560,144);await wait(200);await ev("toast.until=0");await ev(`$('digMini').click()`);await shot('s_dig');await ev("gotEnd=0");
+ await ev(`$('size1').click();$('toggle').click()`);await size(560,144);await wait(200);await ev("toast.until=0");await ev(`$('digMini').click()`);await shot('s_dig');await ev("gotEnd=toast.until=0;S.bonus=30;S.bonusX=50;render()");await shot('s_bonus');await ev(`$('digMini').click()`);await shot('s_bonus2');await ev("S.bonus=toast.until=0");await ev("gotEnd=0");
  for(const [n,l,f] of [['s0',0,3],['s1',1,30],['s2',2,65],['s3',3,20],['s4',4,30],['s5',5,70],['s6',6,30],['s7',7,100]]){await scene(l,f);await shot(n)}
  await size(560,800);await ev(`$('toggle').click()`);
  await ev(`S.t-=8*3600e3;S.loop=0;S.run=null;S.rt=0;S.diving=true;save();stopped=true`);

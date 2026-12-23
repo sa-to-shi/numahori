@@ -37,7 +37,7 @@ const view=(id,k)=>{const e=$(id);if(e._s!==k){e._s=k;e.style.backgroundImage=`u
 const press=(id,on)=>$(id).setAttribute('aria-pressed',!!on);
 const pct=p=>parseFloat((p*100).toPrecision(3))+'%';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-let sel=0,petMsg='',gearMsg='',find={r:'',text:'',until:0,img:null},toast={text:'',until:0},stopped=false,lastGot='',dexSel='',dexArea=0,dexRare=1,gearTab='roll',stashSel=null,gotEnd=0;
+let sel=0,petMsg='',gearMsg='',find={r:'',text:'',until:0,img:null},toast={text:'',until:0},stopped=false,lastGot='',dexSel='',dexArea=0,dexRare=1,gearTab='roll',stashSel=null,gotEnd=0,wasBonus=false;
 
 // 窓の状態はセーブデータと別に覚える
 const TABS=[['dig','掘る','n_dig'],['gear','装備','n_gear'],['pet','ペット','stoat'],['dive','潜る','horn'],['shop','工房','n_shop'],['dex','図鑑','n_dex'],['set','設定','n_set']];
@@ -212,6 +212,9 @@ function render(){
   if(r&&r.got&&r.got!==lastGot)say(r.got+'を手に入れた！',15000);
   if(r&&r.open&&!r.told){r.told=1;say(r.open+'へ行けるようになった',15000)}
   lastGot=r&&r.got||'';
+  const bonus=S.bonus>0;
+  if(bonus&&!wasBonus&&now>=toast.until)say('ボーナス鉱石タイム！　'+S.bonusX+'倍',6000);     // LRなどのお知らせは消さない
+  wasBonus=bonus;$('bonus').hidden=!bonus;set('bonus',`鉱石${S.bonusX}倍　残り${Math.ceil(S.bonus)}秒`);
   $('got').hidden=now>=gotEnd||ui.open&&ui.tab==='dig';$('toast').hidden=now>=toast.until;set('toast',toast.text);
   drawStrip();
 }

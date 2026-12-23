@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const html=fs.readFileSync(process.env.NUMA_HTML||path.join(__dirname,'index.html'),'utf8');
 const code=html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 const G=new Function(code+`;return {KIND,DIG_LR,BOSS_LR,get S(){return S},set S(v){S=v;_st=null},get tally(){return tally},AREAS,SPECIES,SHOP,PARTS,STATS,
- newState,rates,dig,hits,reroll,rerollTo,cap,quality,hatch,merge,mergeAll,hatchMerge,fodder,toggleParty,evolve,stats,advance,endRun,diveRound,loadState,fmt,makeFoes,ivCap,rollTier,buy,buyAll,shopCost,relicLv,gain,newPiece,clickDig,rerollCost,stow,wear,scrap,stashOf,touch(){_st=null}}`)();
+ newState,rates,dig,hits,reroll,rerollTo,cap,quality,hatch,merge,mergeAll,hatchMerge,fodder,toggleParty,evolve,stats,advance,oreMult,bonusMul,endRun,diveRound,loadState,fmt,makeFoes,ivCap,rollTier,buy,buyAll,shopCost,relicLv,gain,newPiece,clickDig,rerollCost,stow,wear,scrap,stashOf,touch(){_st=null}}`)();
 module.exports=G;
 if(require.main!==module)return;
 const near=(a,b,t,m)=>assert(Math.abs(a-b)<=t*b,`${m}: ${a} / 期待 ${b}`);
@@ -108,6 +108,14 @@ G.S=G.newState();G.S.diving=true;G.S.gear[0].atk=1e9;G.S.gear[0].hp=1e9;G.S.goal
 near((G.tally.items.gear||0)-b0,G.tally.boss*.0005+G.tally.elite*.0001-k0,.25,'固有ドロップ');
 // 更新で種類が増えた時: 前のセーブの分は残り、増えた分は0で始まる
 {const o=JSON.parse(JSON.stringify(G.S)),n=o.relics.pop(),l=G.loadState(JSON.stringify(o));assert.equal(l.relics.length,218);assert.equal(l.relics[0],G.S.relics[0]);assert.equal(l.relics[217],0)}
+// ボーナス鉱石タイム: 平均10分に1回、30秒。細かく進めても留守でまとめても同じ割合。倍率は5〜50倍で、大きいほど出にくい
+{const keep=G.S;G.S=G.newState();assert.equal(G.S.bonus,0);const m=G.oreMult();G.S.bonus=30;G.S.bonusX=35;near(G.oreMult()/m,35,1e-9,'倍率');
+ const mc={};for(let i=0;i<1e6;i++){const x=G.bonusMul();mc[x]=(mc[x]||0)+1}assert.deepEqual(Object.keys(mc),['5','10','15','20','25','30','35','40','45','50']);
+ for(let x=5;x<=50;x+=5){near(mc[x]/1e6,25/x**2/1.5497677,.06,x+'倍');assert(x===5||mc[x]<mc[x-5])}
+ G.advance(29.75);near(G.S.bonus,.25,1e-6,'残り');G.advance(.25);
+ let on=0;for(let i=0;i<3e6;i++){if(G.S.bonus>0)on++;G.advance(1)}near(on/3e6,30/630,.06,'ボーナスの割合');
+ let n=0;for(let i=0;i<2e5;i++){G.advance(60);if(G.S.bonus>0)n++}near(n/2e5,60/630,.06,'留守のボーナス');
+ const o=JSON.parse(JSON.stringify(G.S));delete o.bonus;delete o.bonusX;assert.equal(G.loadState(JSON.stringify(o)).bonus,0);G.S=keep;G.touch()}
 // ボスのLR装備: 0.002%。落としたボスの物が倉庫に入る
 {const L=G.BOSS_LR,n0=G.S.relics.slice(L).reduce((a,b)=>a+b);near(n0,G.tally.boss*.00002,.45,'ボスのLR');assert(G.S.relics[L]>0&&G.S.relics[L+5]===0);assert(G.stashOf(3).some(x=>x.g.id===L))}
 // 7日分の留守計算が待たされない

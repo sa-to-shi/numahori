@@ -111,7 +111,7 @@ function newTally(){return {ore:0,eggs:0,LR:0,UR:0,SSR:0,SR:0,R:0,elite:0,boss:0
 const zeros=(o,v=0)=>Object.fromEntries(Object.keys(o).map(k=>[k,v]));
 
 function newState(){
-  return {v:3,t:Date.now(),ore:30,eggs:3,vein:0,acc:0,site:0,
+  return {v:3,t:Date.now(),ore:30,eggs:3,vein:0,acc:0,bonus:0,bonusX:5,site:0,
     items:zeros(ITEMS),shop:zeros(SHOP),relics:KIND.map(()=>0),
     gear:CAPS.map(c=>({...rollGear(c),dig:0})),lock:PARTS.map(()=>false),stash:[],useFlame:false,aim:'',
     pets:[],nextId:1,party:[],dex:SPECIES.map(()=>({e:-1,s:false,r:0})),beat:{},
@@ -159,7 +159,16 @@ function rates(){
   return o;
 }
 const digSpeed=()=>stats().dig;                          // 自動掘削の回数/秒
-const oreMult=()=>(1+S.vein)*stats().ore;
+// ボーナス鉱石タイム。平均 every 秒に1回始まり、sec 秒の間、掘っても潜っても鉱石が5〜50倍。
+// 掘った回数で抽選すると、自動発掘が速くなった時に始まりっぱなしになるので、時間で抽選する
+const BONUS={every:600,sec:30};
+// 倍率は5倍刻みで、出やすさは倍率の2乗に反比例（5倍 64.5%、10倍 16.1% … 50倍 0.6%。平均 約9.5倍）
+function bonusMul(){
+  let u=Math.random()*1.5497677;                         // 1/1²+1/2²+…+1/10²
+  for(let i=1;i<10;i++)if((u-=1/i**2)<0)return i*5;
+  return 50;
+}
+const oreMult=()=>(1+S.vein)*stats().ore*(S.bonus>0?S.bonusX:1);
 function dig(n){
   n+=hits(n,stats().fx.twin||0);
   const p=rates(),got={n,show:null};
@@ -425,11 +434,13 @@ function diveRound(){
 function advance(sec){
   let last=null;
   for(sec=Math.min(sec,MAX_AWAY);sec>0;){
-    const dt=Math.min(sec,60);sec-=dt;
+    const on=S.bonus>0,dt=Math.min(sec,on?S.bonus:60);sec-=dt;
     S.acc+=dt*digSpeed();
     const n=Math.floor(S.acc);
     if(n){S.acc-=n;last=dig(n)}
     for(S.rt+=dt;S.rt>=ROUND;S.rt-=ROUND)diveRound();
+    if(on)S.bonus-=dt;
+    else if(Math.random()<1-Math.exp(-dt/BONUS.every)){S.bonus=BONUS.sec;S.bonusX=bonusMul()}
   }
   return last;
 }
@@ -457,7 +468,7 @@ function loadState(json){
     ||!s.pets.every(p=>p&&SPECIES[p.sp]&&TIER_MUL[p.r]&&num(p.evo)&&IVS.every(k=>num(p[k])))
     ||!Array.isArray(s.party)||!Array.isArray(s.lock)||!Array.isArray(s.dex)||s.dex.length!==SPECIES.length
     ||!Array.isArray(s.relics)||!s.relics.every(num)
-    ||![s.vein,s.acc,s.rt,s.rest,s.best,s.loops,s.loop,s.site,...Object.values(s.items),...Object.values(s.shop)].every(num)
+    ||![s.vein,s.acc,s.bonus,s.bonusX,s.rt,s.rest,s.best,s.loops,s.loop,s.site,...Object.values(s.items),...Object.values(s.shop)].every(num)
     ||!AREAS[s.site]||!Number.isInteger(s.loops)||!Number.isInteger(s.loop)||s.loop<0||s.loop>s.loops)bad();
   s.party=s.party.filter(id=>s.pets.some(p=>p.id===id)).slice(0,PARTY);
   for(const p of s.pets){const e=s.dex[p.sp];e.e=Math.max(e.e,Math.min(2,p.evo));e.s=e.s||p.shiny;e.r=Math.max(e.r,p.r)}
