@@ -90,9 +90,10 @@ assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7
  q=fight('二度目の骨',[[1e9,1e9,1e9]],1);assert(q&&q.hp===5e5&&q.back);assert.equal(fight('',[[1e9,1e9,1e9]],1),null);
  q=fight('主の背甲',[[1e9,1e9,1e5]]);assert(q.foes[0].hp<1e9-5e4);q=fight('根走り',[[1e9,1e9,0]],1);assert(q.hp>=2e4);q=fight('潮満ちの鎧',[[1e9,1e9,0]],1);assert(q.hp>1);
  const hit=(n,t,h=1)=>{let a=0;for(let i=0;i<4000;i++)a+=1e9*h-fight(n,[[1e9*h,1e9,0,t]]).foes[0].hp;return a/4000},hurt=(n,hp)=>{let a=0;for(let i=0;i<4000;i++)a+=hp-fight(n,[[1e9,1e9,1e3]],hp).hp;return a/4000};
+ {const h=hit('','m'),t=G.stats();near(h,t.atk*t.speed*(1+t.elem)/1.5,.02,'敵の防御力')}
  near(hit('火口の眼','m')/hit('','m'),2,.03,'火口の眼');near(hit('火口の眼','m',.5)/hit('','m',.5),1,.03,'火口の眼2');near(hit('沼主の角兜','b')/hit('','b'),1.5,.03,'角兜');near(hit('石像の一ツ目','e')/hit('','e'),2,.03,'一ツ目');near(hit('からくり腕','m')/hit('','m'),1.3,.05,'からくり腕');
  near(hurt('氷室の静寂',1e6)/hurt('',1e6),.8,.05,'静寂');assert(hurt('凍み手',1e6)<hurt('',1e6)*.8);near(hurt('巨人の泥肌',1e5)/hurt('',1e5),.5,.03,'泥肌');
- on('名を消す面');G.S.diving=true;G.stats().crit=100;G.S.run={loop:0,f:3,hp:1e6,ore:0,eggs:0,foes:[{t:'m',k:0,hp:1e9,max:1e9,atk:0}]};G.diveRound();assert(1e9-G.S.run.foes[0].hp>G.stats().atk*2.5);
+ on('名を消す面');G.S.diving=true;G.stats().crit=100;G.S.run={loop:0,f:3,hp:1e6,ore:0,eggs:0,foes:[{t:'m',k:0,hp:1e9,max:1e9,atk:0}]};G.diveRound();assert(1e9-G.S.run.foes[0].hp>G.stats().atk*2.5/1.5);
  on('禁書の栞');G.S.ore=0;G.S.run={loop:0,f:3,hp:0,ore:100,eggs:4,foes:[]};G.endRun('lose');assert.equal(G.S.ore,100)}
 
 // ペット: 個体値は0〜31、合成で下がらない、上限を超えない、同行中の3匹は消えない
