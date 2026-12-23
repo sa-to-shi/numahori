@@ -81,7 +81,7 @@ function showFind(g){
   if(now<find.until&&TIERS.indexOf(r)<TIERS.indexOf(find.r))return;        // レアの表示を通常の掘りで流さない
   const s=g.show,k=s&&KIND[s.i],boost=g.SSR*2+g.UR*20+g.LR*100;
   find={r,until:now+(HOLD[r]||(g.pile?500:0)),img:s?kindPic(s.i):null,name:s?k.n:g.pile?'素材の山':'',
-    text:(k&&k.u?k.u[2]+'<br>':'')+(s&&!s.kept?'倉庫が一杯なので鉱石にした<br>':'')+'鉱石+'+fmt(g.ore)+(g.eggs?'　卵の化石+'+fmt(g.eggs):'')+(boost?'<br>鉱石の量がずっと+'+boost+'%':'')};
+    text:(k&&k.u?k.u[2]+'<br>':'')+(s&&!s.kept?(k.r<=S.junk?'自動で捨てて':'倉庫が一杯なので')+'鉱石にした<br>':'')+'鉱石+'+fmt(g.ore)+(g.eggs?'　卵の化石+'+fmt(g.eggs):'')+(boost?'<br>鉱石の量がずっと+'+boost+'%':'')};
   if(s&&k.r>2)say(r+' '+k.n+'を掘り当てた！',HOLD[r]);
 }
 
@@ -163,7 +163,7 @@ const RENDER={
     html('gName',(g.r?tier(g.r):'')+gearName(i,g));
     const u=g.id!=null&&KIND[g.id].u;$('gSkill').hidden=!u||moreOn;html('gSkill',u?u[2]:'');press('gLock',S.lock[i]);
     for(const b of $('gearSeg').children)b.setAttribute('aria-pressed',b.dataset.g===gearTab);
-    $('stash').hidden=$('stashBtns').hidden=!stashOn;$('more').hidden=!moreOn;$('gLines').hidden=moreOn;
+    $('stash').hidden=$('stashBtns').hidden=$('junkRow').hidden=!stashOn;$('more').hidden=!moreOn;$('gLines').hidden=moreOn;
     $('rollBtns').hidden=$('gearMsg').hidden=stashOn||moreOn;
     if(moreOn){
       html('gName','強さの詳細');
@@ -175,6 +175,7 @@ const RENDER={
       html('stash',cell(S.gear[i],-1,!stashSel)+Array.from({length:Math.max(STASH,kept.length)},(_,n)=>kept[n]?cell(kept[n].g,n,kept[n]===stashSel):'<div class="slot no"></div>').join(''));
       $('stow').disabled=!canStow(i);$('wear').disabled=$('scrap').disabled=!stashSel;
       const back=stashSel?scrapOre(stashSel):0;set('scrap','捨てる'+(back?'　鉱石+'+fmt(back):''));
+      set('junkN',S.junk?TIERS[S.junk]+(S.junk>1?'以下':''):'なし');$('junk').children[0].disabled=!S.junk;$('junk').children[2].disabled=S.junk===4;
     }
     html('gLines',STATS.map(k=>{const v=g[k],c=cap(i,k,g),x=v/c,f=k==='dig'?n=>(n/100).toFixed(2):fmt;return `<div class="ln"><span>${LABEL[k]}</span><div class="bar ${x>=.9?'hot':''}"><i style="width:${Math.min(100,x*100)}%"></i></div><span>${f(v)}<span class="dim">${stashOn&&stashSel?'　今 '+f(S.gear[i][k]):' / '+f(c)}${UNIT(k)}</span></span></div>`}).join(''));
     set('reroll','振り直す　鉱石'+fmt(cost));$('reroll').disabled=S.lock[i]||S.ore<cost;
@@ -424,6 +425,7 @@ $('stash').onclick=ev=>{const b=ev.target.closest('button');if(b){stashSel=stash
 $('stow').onclick=()=>{const i=ui.gear,was=stashOf(i);stashSel=stow(i)||stashSel;const out=was.find(x=>!S.stash.includes(x));if(out)say('倉庫が一杯なので、'+TIERS[out.g.r||0]+' '+gearName(i,out.g)+'を捨てた',4000);save();render()};
 $('wear').onclick=()=>{const n=stashOf(ui.gear).indexOf(stashSel);wear(stashSel);stashSel=stashOf(ui.gear)[n]||null;save();render()};
 $('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,stashSel.g)+'（評価'+quality(ui.gear,stashSel.g)+'）を捨てますか？\n'+(scrapOre(stashSel)?'鉱石'+fmt(scrapOre(stashSel))+'になります。':'')+'元に戻せません。')){scrap(stashSel);save();render()}};
+$('junk').onclick=ev=>{const d=+ev.target.dataset.d;if(d){S.junk+=d;save();render()}};   // 端で止める。一周させると、戻す途中で UR まで捨ててしまう
 $('gLock').onclick=()=>{S.lock[ui.gear]=!S.lock[ui.gear];render()};
 $('aim').onclick=()=>{S.aim={'':'A',A:'S',S:''}[S.aim]||'';render()};
 $('flame').onclick=()=>{S.useFlame=!S.useFlame;render()};

@@ -227,7 +227,8 @@ dialog .go{display:block;margin:14px -20px 18px auto;width:220px}
           <div id="stash" aria-label="倉庫" hidden></div>
           <dl id="more" hidden></dl>
           <div id="gLines"></div>
-          <div class="row" id="stashBtns" style="margin-top:8px" hidden><button class="act" id="stow">今の装備をしまう</button><button class="btn" id="wear">着ける</button><button class="btn" id="scrap">捨てる</button></div>
+          <div class="row" id="stashBtns" style="margin-top:4px" hidden><button class="act" id="stow">今の装備をしまう</button><button class="btn" id="wear">着ける</button><button class="btn" id="scrap">捨てる</button></div>
+          <div class="row" id="junkRow" style="margin-top:2px" hidden><span class="dim">掘った装備を自動で捨てる</span><div class="step" id="junk"><button data-d="-1" aria-label="捨てるレア度を下げる">◀</button><output id="junkN" class="z"></output><button data-d="1" aria-label="捨てるレア度を上げる">▶</button></div></div>
           <div class="row" id="rollBtns" style="margin-top:8px"><button class="act" id="reroll"></button>
             <button class="btn" id="aim"></button><button class="check" id="flame"><i></i><span id="flameTxt"></span></button><button class="check" id="gLock"><i></i>固定</button></div>
           <p id="gearMsg" class="dim" role="status"></p>

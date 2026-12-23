@@ -76,6 +76,12 @@ assert.deepEqual(G.loadState(JSON.stringify(G.S)),G.S);
  r=put(12,1,0);assert(r.kept&&r.ore===sr());                                // SSRがSRと入れ替わり、SRが鉱石に
  r=put(0,50,0);assert.equal(r.ore,50*r1());
  const all=G.S.ore,g=G.dig(1e6);near(G.S.ore-all,g.ore,1e-6,'表示の鉱石')}
+// 自動で捨てる: 選んだレア度以下は倉庫に入らず鉱石になる。図鑑には数える。上のレア度と、倉庫にある物はそのまま
+{G.S=G.newState();G.gain(0,1,0);G.S.junk=2;const ore=G.S.ore,one=r=>G.scrapOre({g:{r,a:0}});
+ for(const [i,r] of [[0,1],[6,2]]){const x=G.gain(i,30,0);assert(!x.kept);assert.equal(x.ore,30*one(r))}
+ near(G.S.ore-ore,30*(one(1)+one(2)),1e-9,'自動で捨てた鉱石');assert.equal(G.S.relics[6],30);assert.deepEqual(G.S.stash.map(x=>x.g.r),[1]);
+ assert(G.gain(12,1,0).kept);G.S.junk=4;assert(G.gain(G.DIG_LR,1,0).kept);assert.equal(G.loadState(JSON.stringify(G.S)).junk,4);
+ const {junk,...old}=G.S;assert.equal(G.loadState(JSON.stringify(old)).junk,0)}
 // レア度が高いほど、奥の沼ほど、上限が高い
 assert(G.cap(0,'atk',{r:5,a:0})>G.cap(0,'atk',{r:4,a:0})&&G.cap(0,'atk',{r:1,a:7})>G.cap(0,'atk',{r:1,a:0})&&G.cap(0,'atk',{r:1,a:0})>G.cap(0,'atk',{}));
 // 固有能力: 着けている間だけ効く
@@ -144,7 +150,7 @@ G.S=G.newState();G.S.diving=true;const t=Date.now();G.advance(9e9);console.log('
 
 // 保存と復元
 assert.deepEqual(G.loadState(JSON.stringify(G.S)),G.S);assert.throws(()=>G.loadState('{"v":3}'));assert.throws(()=>G.loadState('null'));
-for(const bad of [{gear:[]},{pets:[null]},{pets:[{sp:0,r:9,evo:0,atk:1,def:1,spd:1}]},{pets:[{sp:99,evo:0,atk:1,def:1,spd:1}]},{vein:null},{relics:['x']},{v:2},{stash:[{i:1,g:G.newPiece(0,0)}]},{stash:[{i:9,g:{}}]},{stash:[{i:0,g:{atk:1}}]},{site:8},{loop:3,loops:1}])assert.throws(()=>G.loadState(JSON.stringify({...G.S,...bad})),JSON.stringify(bad));
+for(const bad of [{gear:[]},{pets:[null]},{pets:[{sp:0,r:9,evo:0,atk:1,def:1,spd:1}]},{pets:[{sp:99,evo:0,atk:1,def:1,spd:1}]},{vein:null},{relics:['x']},{v:2},{stash:[{i:1,g:G.newPiece(0,0)}]},{stash:[{i:9,g:{}}]},{stash:[{i:0,g:{atk:1}}]},{site:8},{junk:5},{loop:3,loops:1}])assert.throws(()=>G.loadState(JSON.stringify({...G.S,...bad})),JSON.stringify(bad));
 assert.equal(G.loadState(JSON.stringify({...G.S,run:{}})).run,null);
 assert.equal(G.fmt(9999),'9,999');assert.equal(G.fmt(12345),'1.23万');
 console.log('すべて合格');

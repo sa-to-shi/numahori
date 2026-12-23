@@ -160,7 +160,7 @@ const zeros=(o,v=0)=>Object.fromEntries(Object.keys(o).map(k=>[k,v]));
 function newState(){
   return {v:3,t:Date.now(),ore:30,eggs:3,vein:0,acc:0,bonus:0,bonusX:5,site:0,
     items:zeros(ITEMS),shop:zeros(SHOP),relics:KIND.map(()=>0),
-    gear:CAPS.map(c=>({...rollGear(c),dig:0})),lock:PARTS.map(()=>false),stash:[],useFlame:false,aim:'',
+    gear:CAPS.map(c=>({...rollGear(c),dig:0})),lock:PARTS.map(()=>false),stash:[],junk:0,useFlame:false,aim:'',
     pets:[],nextId:1,party:[],dex:SPECIES.map(()=>({e:-1,s:false,r:0})),beat:{},
     diving:false,run:null,rest:0,rt:0,loop:0,loops:0,goal:0,best:0,msg:'「潜る」を押すと、倒れるまで自動で進む。初めは、掘って強くなってから。'};
 }
@@ -240,14 +240,15 @@ function unearth(r,n,got){
   const ids=r==='LR'?[0,1].map(i=>DIG_LR+S.site*2+i):PARTS.map((_,p)=>S.site*24+(TIERS.indexOf(r)-1)*6+p);
   ids.forEach((i,x)=>{const c=hits(n,1/(ids.length-x));n-=c;if(c){got.show=gain(i,c,S.site);got.ore+=got.show.ore}});
 }
-// 装備を c 個手に入れる。図鑑に数え、実物は倉庫に入れる。あふれた分は、捨てた時と同じ鉱石になる
+// 装備を c 個手に入れる。図鑑に数え、実物は倉庫に入れる。あふれた分と、自動で捨てるレア度（S.junk 以下。0はなし）の分は、捨てた時と同じ鉱石になる
 function gain(i,c,a){
   const old=relicLv(S.relics[i]);S.relics[i]+=c;
   const lv=relicLv(S.relics[i]);
   if(lv!==old)dirty();
   if(!old)tally.found.push(KIND[i].n);
-  let kept=false,ore=Math.max(0,c-20)*scrapOre({g:{r:KIND[i].r,a}});   // shortcut: 1度に同じ物が20個を超えたら、数値を決めるのは20個まで。残りは鉱石にする
-  for(let j=Math.min(c,20);j--;){
+  const over=KIND[i].r<=S.junk?c:Math.max(0,c-20);
+  let kept=false,ore=over*scrapOre({g:{r:KIND[i].r,a}});   // shortcut: 1度に同じ物が20個を超えたら、数値を決めるのは20個まで。残りは鉱石にする
+  for(let j=c-over;j--;){
     const x={i:KIND[i].p,lock:false,g:newPiece(i,a)},out=keepNew(x);
     if(out!==x)kept=true;
     if(out)ore+=scrapOre(out);
@@ -541,7 +542,7 @@ function loadState(json){
     ||!Array.isArray(s.party)||!Array.isArray(s.lock)||!Array.isArray(s.dex)||s.dex.length!==SPECIES.length
     ||!Array.isArray(s.relics)||!s.relics.every(num)
     ||![s.vein,s.acc,s.bonus,s.bonusX,s.rt,s.rest,s.best,s.loops,s.loop,s.site,...Object.values(s.items),...Object.values(s.shop)].every(num)
-    ||!AREAS[s.site]||!Number.isInteger(s.loops)||!Number.isInteger(s.loop)||s.loop<0||s.loop>s.loops)bad();
+    ||!AREAS[s.site]||![0,1,2,3,4].includes(s.junk)||!Number.isInteger(s.loops)||!Number.isInteger(s.loop)||s.loop<0||s.loop>s.loops)bad();
   s.party=s.party.filter(id=>s.pets.some(p=>p.id===id)).slice(0,PARTY);
   for(const p of s.pets){const e=s.dex[p.sp];p.r=Math.max(p.r,SPECIES[p.sp].r);e.e=Math.max(e.e,Math.min(2,p.evo));e.s=e.s||p.shiny;e.r=Math.max(e.r,p.r)}
   if(s.run&&!Array.isArray(s.run.foes))s.run=null;
