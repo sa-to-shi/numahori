@@ -59,7 +59,6 @@ function layout(){
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===ui.tab);
   for(const b of $('dexSeg').children)b.setAttribute('aria-pressed',b.dataset.d===ui.dex);
   $('strip').className=ui.open&&ui.tab==='dive'?'slim':'';
-  $('digMini').hidden=ui.open&&ui.tab==='dig';                              // 掘る画面には大きいボタンがある
   tell(ui.open?'open':'strip');saveUi();
 }
 // 全体の大きさ。アプリでは窓の幅に合わせ、ブラウザでは設定した倍率にする
@@ -155,7 +154,7 @@ const RENDER={
     html('rates',['R','SR','SSR','UR','LR'].map((k,i)=>`<span class="r${i+1}"><i></i>${k}<b>${pct(p[k])}</b></span>`).join(''));
     sites('sites',0,S.site);
     html('find',(find.img?`<div class="slot r${r}">${pic(find.img)}</div>`:'')+(find.name?`<div class="z on">${r>0?tier(r)+'<br>':''}${find.name}</div>`:'')
-      +(find.text?`<p class="on">${find.text}</p>`:`<div class="z on">${AREAS[S.site].soil[S.items.pick?1:0]}</div>`));
+      +(find.text?`<p class="on">${find.text}</p>`:`<div class="z on">${AREAS[S.site].soil[S.items.pick?1:0]}</div><p class="on">おじさんを押すと掘れる。</p>`));
   },
   gear(){
     const st=stats(),i=ui.gear,cost=rerollCost(i),kept=stashOf(i),stashOn=gearTab==='stash',moreOn=gearTab==='more';
@@ -281,6 +280,7 @@ function put(p,cx,y,w,h,flip){
 function bar(cx,y,w,v,c,h=6){dv.fillStyle='#10261f';dv.fillRect(cx-w/2,Math.max(3,y),w,h);dv.fillStyle=c;dv.fillRect(cx-w/2+1,Math.max(3,y)+1,Math.max(0,(w-2)*v),h-2)}
 // 「潜る」の上の画面いっぱいの戦い。奥にボス、手前に強敵か雑魚。低い窓では全体を縮める。
 // 下が切れた絵があるので、敵は全員、画面の下端に立たせる
+let poked=-1e9;const nudge=()=>performance.now()-poked<130?6:0;                // 押された時に、描いたおじさんを少し沈ませる
 function drawFight(){
   const c=$('fight'),W=548,H=Math.round(W*c.clientHeight/c.clientWidth)||400,z=clamp(H/430,.55,1.1),r=S.run;
   if(c.height!==H*2)c.height=H*2;
@@ -294,7 +294,7 @@ function drawFight(){
     front.map((q,i)=>[q,i]).reverse().forEach(([q,i])=>n>1||boss.length?one(q,280-i*(boss.length?95:Math.min(110,215/(n-1))),150,boss.length?125:175-i%2*25):one(q,175,300,270));
   }
   [[372,100],[404,6],[334,10]].forEach(([x,up],i)=>{const p=petById(S.party[2-i]);if(p)put(petPic(p),x-step/2,H-up*z,96*z,82*z,1)});
-  const top=put(['hero',''],466-step,H+6-(!r&&beat?2:0),190*z,235*z);
+  const top=put(['hero',''],466-step,H+6-(!r&&beat?2:0)+nudge(),190*z,235*z),b=$('digFight').style;b.width=(W-466+95*z)/W*100+'%';b.height=235*z/H*100+'%';
   if(r)bar(466,top-14,120*z,clamp(r.hp/stats().hp,0,1),'#8ed04b',9);
   dv=strip;
 }
@@ -311,7 +311,7 @@ function drawStrip(){
     front.map((q,i)=>[q,i]).reverse().forEach(([q,i])=>one(q,(n>1||boss.length?272:190)-i*gap,133,n>1||boss.length?size:170,size));
   }
   [[352,112],[372,133],[322,133]].forEach(([x,y],i)=>{const p=petById(S.party[2-i]);if(p)put(petPic(p),x-step/2,y,62,52,1)});
-  const top=put(['hero',''],424-step,133+(!r&&beat?1:0),104,116);
+  const top=put(['hero',''],424-step,133+(!r&&beat?1:0)+nudge(),104,116);
   if(r)bar(424,top-9,70,clamp(r.hp/stats().hp,0,1),'#8ed04b');
 }
 
@@ -362,8 +362,7 @@ $('tabs').onclick=ev=>{const b=ev.target.closest('button');if(b){ui.tab=b.datase
 $('dexSeg').onclick=ev=>{const d=ev.target.dataset.d;if(d){ui.dex=d;layout();render()}};
 $('dex').onclick=ev=>{const b=ev.target.closest('button');if(b){dexSel=b.dataset.k;refocus('dex',`[data-k="${dexSel}"]`)}};
 $('toggle').onclick=()=>{ui.open=!ui.open;layout();fit();render()};
-$('digBtn').onclick=()=>{if(stopped)return;showFind(clickDig());render()};
-$('digMini').onclick=()=>{if(stopped)return;const g=clickDig();showFind(g);showGot(g);render()};
+$('digBtn').onclick=$('digMini').onclick=$('digFight').onclick=()=>{if(stopped)return;const g=clickDig();poked=performance.now();showFind(g);showGot(g);render()};
 $('sites').onclick=ev=>{const b=ev.target.closest('button');if(b){S.site=+b.dataset.l;refocus('sites',`[data-l="${S.site}"]`)}};
 $('dexRare').innerHTML=[1,2,3,4,5].map(r=>`<button class="r${r}" data-r="${r}">${TIERS[r]}</button>`).join('');
 $('dexRare').onclick=ev=>{const r=+ev.target.dataset.r;if(r){dexRare=r;render()}};

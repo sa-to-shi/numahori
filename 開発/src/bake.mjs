@@ -27,7 +27,7 @@ const beasts={
   wraith:[C+'fire_wraith_A.webp'],seaserpent:[C+'sea-serpent.webp'],turtle:[C+'big-icemonax.webp',0,'sepia(1) saturate(4) hue-rotate(-28deg) brightness(.85)'],impaler:[B+'Impaler.png'],antqueen:[C+'ant-fire-queen.webp',0,'brightness(1.15)'],bonebeast:[B+'Nutcase.png',0,'brightness(1.2)'],toad:[X+'ghoul.webp'],reaper:[X+'spectre.webp',0,'brightness(1.2)'],
   naga:[X+'myrmidon.webp',0,'brightness(1.4)'],pharaoh:[X+'ancient-lich.webp',0,'brightness(1.2)'],vehemoth:[B+'Vehemoth.png',0,'brightness(1.1)'],wyrm:[B+'Golden Wyrm.png',0,'brightness(1.1)'],rider:[X+'skeletal_rider.webp'],abolished:[B+'Abolished.png'],chimera:[B+'Chimera.png',0,'brightness(1.3)'],
 };
-for(const [k,[f,flip,filter]] of Object.entries(beasts))list[k]={f,w:330,flip,filter,trim:1};
+for(const [k,[f,flip,filter]] of Object.entries(beasts))list[k]={f,w:k==='hero'?400:330,flip,filter,trim:1};
 // 風景。[ファイル, 画面用の切り抜き, 帯用の切り抜き, 明るさ]（切り抜きは x,y,幅,高さ の割合）
 const views=[
   ['swamp-02.jpg',[0,.04,1,.96],[.14,.55,.72,.265],1.8,2.1],['landscape-coast.webp',[.42,.1,.58,.9],[.42,.42,.58,.213],1.15,1.2],['landscape-lava.webp',[0,0,1,1],[0,.5,1,.368],1.2,1.35],
