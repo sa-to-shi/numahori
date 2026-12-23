@@ -143,6 +143,7 @@ const RENDER={
       const cell=(x,n,on)=>{const r=quality(i,x);return `<button class="slot r${x.r||0}" data-n="${n}" aria-pressed="${on}" aria-label="${n<0?'着用中 ':''}${TIERS[x.r||0]} ${gearName(i,x)} 評価${r}">${pic(gearPic(i,x))}${n<0?'<span class="now on">今</span>':''}<span class="n on">${r}</span></button>`};
       html('stash',cell(S.gear[i],-1,!stashSel)+Array.from({length:Math.max(STASH,kept.length)},(_,n)=>kept[n]?cell(kept[n].g,n,kept[n]===stashSel):'<div class="slot no"></div>').join(''));
       $('stow').disabled=bare(i)||kept.length>=STASH;$('wear').disabled=$('scrap').disabled=!stashSel;
+      const back=stashSel?scrapOre(stashSel):0;set('scrap','捨てる'+(back?'　鉱石+'+fmt(back):''));
     }
     html('gLines',STATS.map(k=>{const v=g[k],c=cap(i,k,g),x=v/c,f=k==='dig'?n=>(n/100).toFixed(2):fmt;return `<div class="ln"><span>${LABEL[k]}</span><div class="bar ${x>=.9?'hot':''}"><i style="width:${Math.min(100,x*100)}%"></i></div><span>${f(v)}<span class="dim">${stashOn&&stashSel?'　今 '+f(S.gear[i][k]):' / '+f(c)}${UNIT(k)}</span></span></div>`}).join(''));
     set('reroll','振り直す　鉱石'+fmt(cost));$('reroll').disabled=S.lock[i]||S.ore<cost;
@@ -318,7 +319,7 @@ $('gearSeg').onclick=ev=>{const g=ev.target.dataset.g;if(g){gearTab=g;render()}}
 $('stash').onclick=ev=>{const b=ev.target.closest('button');if(b){stashSel=stashOf(ui.gear)[b.dataset.n]||null;refocus('stash',`[data-n="${b.dataset.n}"]`)}};
 $('stow').onclick=()=>{stashSel=stow(ui.gear)||stashSel;save();render()};
 $('wear').onclick=()=>{const n=stashOf(ui.gear).indexOf(stashSel);wear(stashSel);stashSel=stashOf(ui.gear)[n]||null;save();render()};
-$('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,stashSel.g)+'（評価'+quality(ui.gear,stashSel.g)+'）を捨てますか？\n元に戻せません。')){scrap(stashSel);save();render()}};
+$('scrap').onclick=()=>{if(confirm(TIERS[stashSel.g.r||0]+' '+gearName(ui.gear,stashSel.g)+'（評価'+quality(ui.gear,stashSel.g)+'）を捨てますか？\n'+(scrapOre(stashSel)?'鉱石'+fmt(scrapOre(stashSel))+'になります。':'')+'元に戻せません。')){scrap(stashSel);save();render()}};
 $('gLock').onclick=()=>{S.lock[ui.gear]=!S.lock[ui.gear];render()};
 $('aim').onclick=()=>{S.aim={'':'A',A:'S',S:''}[S.aim]||'';render()};
 $('flame').onclick=()=>{S.useFlame=!S.useFlame;render()};

@@ -56,6 +56,9 @@ for(let i=0;i<20;i++){G.S.gear[0]={...best};G.stow(0)}assert.equal(G.stashOf(0).
 G.S.gear[1]={...best};assert(G.stow(1));G.scrap(G.S.stash[0]);assert.equal(G.stashOf(0).length,7);assert.equal(G.stashOf(1).length,1);
 {const {stash,...old}=G.S;assert.deepEqual(G.loadState(JSON.stringify(old)).stash,[])}
 
+// 捨てる: レア度が1つ上がるごとに10倍の鉱石。Nは0。2度は捨てられない。ボーナス中も変わらない
+{G.S=G.newState();const back=(r,a=0)=>{const x={i:0,lock:false,own:true,g:{...best,r,a}};G.S.stash=[x];const o=G.S.ore,n=G.scrap(x);assert.equal(G.S.ore,o+n);assert.equal(G.S.stash.length,0);assert.equal(G.scrap(x),0);return n};
+ const v=[0,1,2,3,4,5].map(r=>back(r));assert.equal(v[0],0);assert(v[1]>=100);for(let r=2;r<6;r++)near(v[r]/v[r-1],10,.01,'捨てた鉱石');near(back(3,2)/v[3],2,.01,'奥の沼');G.S.bonus=30;G.S.bonusX=50;assert.equal(back(3),v[3])}
 // 掘り出した装備: 一杯なら弱い物と入れ替わる。自分でしまった物とUR以上は消えない
 G.S=G.newState();G.S.gear[0]={...best};G.stow(0);const mine=G.S.stash[0];
 for(let i=0;i<50;i++)G.gain(0,1,0);assert.equal(G.stashOf(0).length,8);

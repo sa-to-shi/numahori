@@ -168,7 +168,8 @@ function bonusMul(){
   for(let i=1;i<10;i++)if((u-=1/i**2)<0)return i*5;
   return 50;
 }
-const oreMult=()=>(1+S.vein)*stats().ore*(S.bonus>0?S.bonusX:1);
+const oreBase=()=>(1+S.vein)*stats().ore;
+const oreMult=()=>oreBase()*(S.bonus>0?S.bonusX:1);
 function dig(n){
   n+=hits(n,stats().fx.twin||0);
   const p=rates(),got={n,show:null};
@@ -277,7 +278,14 @@ function wear(x){
   const n=S.stash.indexOf(x),i=x.i,old=bare(i)?[]:[{i,lock:!!S.lock[i],own:true,g:S.gear[i]}];
   S.stash.splice(n,1,...old);S.gear[i]=x.g;S.lock[i]=x.lock;dirty();
 }
-const scrap=x=>{S.stash.splice(S.stash.indexOf(x),1)};
+// 捨てるともらえる鉱石。Nは振り直しで作り直せるので0（作っては捨てる繰り返しで増えてしまう）。
+// ボーナス鉱石タイムの倍率は掛けない（捨てずにためて待つのが得になってしまう）
+const SCRAP=[0,100,1e3,1e4,1e5,1e6];
+const scrapOre=x=>Math.round(SCRAP[x.g.r||0]*oreBase()*(1+(x.g.a||0)*.5));
+function scrap(x){
+  const n=S.stash.indexOf(x);if(n<0)return 0;
+  const ore=scrapOre(x);S.stash.splice(n,1);S.ore+=ore;return ore;
+}
 
 // ----- ペット -----
 const ivCap=()=>31+S.items.seed;
