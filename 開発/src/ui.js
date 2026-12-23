@@ -54,6 +54,7 @@ function layout(){
   for(const [k,n] of TABS){$('t-'+k).hidden=k!==ui.tab;if(k===ui.tab)set('title',n)}
   for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===ui.tab);
   for(const b of $('dexSeg').children)b.setAttribute('aria-pressed',b.dataset.d===ui.dex);
+  $('strip').className=ui.open&&ui.tab==='dive'?'slim':'';
   $('digMini').hidden=ui.open&&ui.tab==='dig';                              // 掘る画面には大きいボタンがある
   tell(ui.open?'open':'strip');saveUi();
 }
@@ -169,9 +170,9 @@ const RENDER={
     set('petMsg',petMsg);
   },
   dive(){
-    const r=S.run,b=S.best-1,n=AREAS.length,lap=Math.floor(S.loop/n),loop=r?r.loop:S.loop,a=areaOf(loop),k=zone(r?Math.max(1,r.f):1);
-    view('diveScene','b'+a);src('boss',bossPic(a,k));                       // 10階ごとの区切りで待つボスを見せる
-    html('floor',r?`<b>${Math.max(1,r.f)}</b>階`:'');set('foe',r?bossName(a,k):'');
+    const r=S.run,b=S.best-1,n=AREAS.length,lap=Math.floor(S.loop/n),loop=r?r.loop:S.loop,a=areaOf(loop);
+    view('diveScene','b'+a);
+    html('floor',r?`<b>${Math.max(1,r.f)}</b>階`:'');set('foe',r&&r.foes[0]?foeName(r.foes[0],loop):'');
     html('diveMsg',r?'':S.msg+(S.best?`<br>最高 ${floorText(Math.floor(b/FLOORS),b%FLOORS+1)}`:'')+(S.loop===S.loops?`<br>${GATE}階を越えると次の沼が開く。`:''));
     sites('nodes',lap*n,S.loop);
     $('lap').hidden=S.loops<n;set('lapN',lap+1+'周目');
@@ -217,11 +218,12 @@ function render(){
   if(bonus&&!wasBonus&&now>=toast.until)say('ボーナス鉱石タイム！　'+S.bonusX+'倍',6000);     // LRなどのお知らせは消さない
   wasBonus=bonus;$('bonus').hidden=!bonus;set('bonus',`鉱石${S.bonusX}倍　残り${Math.ceil(S.bonus)}秒`);
   $('got').hidden=now>=gotEnd||ui.open&&ui.tab==='dig';$('toast').hidden=now>=toast.until;set('toast',toast.text);
-  drawStrip();
+  if(ui.open&&ui.tab==='dive')drawFight();else drawStrip();                  // 戦いは、上か帯のどちらか1か所だけに出す
 }
 
 // ===== 戦いの帯。左に敵、右に主人公とペット。座標は画面の1ドット単位で、絵は2倍の細かさで持つ =====
-const dv=$('diveView').getContext('2d');dv.scale(2,2);
+const strip=$('diveView').getContext('2d');strip.scale(2,2);
+let dv=strip;                                                               // 今描いている先。帯か、「潜る」の上の画面
 const shots={},made={};
 const photo=k=>{let i=shots[k];if(!i){i=shots[k]=new Image();i.src=U[k]}return i.complete&&i.naturalWidth?i:null};
 for(const k in U)if(!/^(i_|n_|b\d)/.test(k))photo(k);                      // 先に読んでおき、敵が変わった時に前の絵を残さない
@@ -241,7 +243,26 @@ function put(p,cx,y,w,h,flip){
   const top=y-c.height/2-(FLY.includes(p[0])?h*.25:0);
   dv.drawImage(c,cx-c.width/4,top,c.width/2,c.height/2);return top;
 }
-function bar(cx,y,w,v,c){dv.fillStyle='#10261f';dv.fillRect(cx-w/2,Math.max(3,y),w,6);dv.fillStyle=c;dv.fillRect(cx-w/2+1,Math.max(3,y)+1,Math.max(0,(w-2)*v),4)}
+function bar(cx,y,w,v,c,h=6){dv.fillStyle='#10261f';dv.fillRect(cx-w/2,Math.max(3,y),w,h);dv.fillStyle=c;dv.fillRect(cx-w/2+1,Math.max(3,y)+1,Math.max(0,(w-2)*v),h-2)}
+// 「潜る」の上の画面いっぱいの戦い。奥にボス、手前に強敵か雑魚。低い窓では全体を縮める。
+// 下が切れた絵があるので、敵は全員、画面の下端に立たせる
+function drawFight(){
+  const c=$('fight'),W=548,H=Math.round(W*c.clientHeight/c.clientWidth)||400,z=clamp(H/430,.55,1.1),r=S.run;
+  if(c.height!==H*2)c.height=H*2;
+  dv=c.getContext('2d');dv.setTransform(2,0,0,2,0,0);dv.clearRect(0,0,W,H);
+  const beat=!calm.matches&&Math.floor(Date.now()/250)%2,fight=r&&r.foes.length,step=fight&&beat?10:0;
+  if(fight){
+    const boss=r.foes.filter(q=>q.t==='b'),front=r.foes.filter(q=>q.t!=='b'),big=boss.find(q=>q.k===zone(r.f)),lead=r.foes[0],n=front.length;
+    const one=(q,cx,w,h)=>{const top=put(foePic(q,r.loop),cx+(q===lead?step:0),H+3,w*z,h*z);if(q===lead||q===big)bar(cx,top-14,w*.6*z,q.hp/q.max,'#d63a2c',9)};
+    boss.filter(q=>q!==big).reverse().forEach((q,i)=>one(q,290+i*42,150,205));
+    if(big)one(big,140,290,275);
+    front.map((q,i)=>[q,i]).reverse().forEach(([q,i])=>n>1||boss.length?one(q,280-i*(boss.length?95:Math.min(110,215/(n-1))),150,boss.length?125:175-i%2*25):one(q,175,300,270));
+  }
+  [[372,100],[404,6],[334,10]].forEach(([x,up],i)=>{const p=petById(S.party[2-i]);if(p)put(petPic(p),x-step/2,H-up*z,96*z,82*z,1)});
+  const top=put(['hero',''],466-step,H+6-(!r&&beat?2:0),190*z,235*z);
+  if(r)bar(466,top-14,120*z,clamp(r.hp/stats().hp,0,1),'#8ed04b',9);
+  dv=strip;
+}
 function drawStrip(){
   const r=S.run,a=areaOf(r?r.loop:S.diving?S.loop:S.site),bg=photo('w'+a);
   if(bg)dv.drawImage(bg,0,0,478,132);
@@ -296,7 +317,6 @@ function tick(){
 // ----- 組み立て -----
 $('tabs').innerHTML=TABS.map(([k,n,i])=>`<button data-t="${k}">${pic([i,''])}${n}</button>`).join('');
 $('digger').src=$('hero').src=U.hero;view('heroBox','home');view('petScene','wood');view('shopScene','forge');
-$('boss').onload=ev=>{ev.target.style.maxHeight=ev.target.naturalHeight*1.8+'px'};   // 小さい絵を引き伸ばしすぎない
 $('heroBox').insertAdjacentHTML('beforeend',PARTS.map((n,i)=>`<button class="slot g" id="gs${i}" data-i="${i}" aria-label="${n}" style="${i%2?'right':'left'}:16px;top:${44+(i>>1)*63}px"><img id="gi${i}" alt=""><span class="n on" id="gq${i}"></span></button>`).join(''));
 const WARE={ore:'i_coins_copper',dig:'i_pick-axe',atk:'i_longsword',def:'i_shield_steel',hp:'i_potion_red_medium',egg:'egg'};
 $('shop').innerHTML=Object.keys(SHOP).map(k=>`<div class="ware"><div class="slot ${k==='egg'?'pet':''}">${pic([WARE[k],''])}</div><span>${LABEL[k]}</span><span class="z" id="sl-${k}"></span><button class="act" id="sb-${k}" aria-label="${LABEL[k]}を強化"></button></div>`).join('');
