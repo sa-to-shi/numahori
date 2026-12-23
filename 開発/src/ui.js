@@ -76,7 +76,7 @@ function showFind(g){
   const d=$('digger');
   if(ui.open&&ui.tab==='dig'&&!calm.matches&&!d.getAnimations().length)d.animate([{},{transform:'translateY(8px) rotate(-4deg)'},{}],260);
   const r=RARES.find(k=>g[k])||'',now=performance.now();
-  if(g.show&&KIND[g.show.i].r>2)party(KIND[g.show.i].r,kindPic(g.show.i),KIND[g.show.i].n);
+  if(g.show&&KIND[g.show.i].r>2)party(KIND[g.show.i].r,kindPic(g.show.i),KIND[g.show.i].n,g.show.first);
   if(now<find.until&&TIERS.indexOf(r)<TIERS.indexOf(find.r))return;        // レアの表示を通常の掘りで流さない
   const s=g.show,k=s&&KIND[s.i],boost=g.SSR*2+g.UR*20+g.LR*100;
   find={r,until:now+(HOLD[r]||(g.pile?500:0)),img:s?kindPic(s.i):null,name:s?k.n:g.pile?'素材の山':'',
@@ -95,11 +95,11 @@ function showGot(g){
 // ----- 珍しい物の演出 -----
 // r: 3=SSR 4=UR 5=LR 6=固有品。画面全体に重ねるが、下のボタンはそのまま押せる
 const FX_MS=[0,0,0,2800,3600,5000,4000],FX_N=[0,0,0,18,30,50,34];
-let fxQ=[],fxOn=false,fxQuiet=[0,0,0,0,0];
-function party(r,p,name){
+let fxQ=[],fxOn=false,fxQuiet=[0,0,0,0,0,0];
+function party(r,p,name,always){
   const now=performance.now();
-  // 後半は数秒おきに出るので、SSRとURは同じか下のレア度を1分休ませる。LRと固有品は毎回出す
-  if(r<5){if(now<fxQuiet[r])return;for(let i=3;i<=r;i++)fxQuiet[i]=now+60000}
+  // 後半は数秒おきに出るので、同じか下のレア度を1分休ませる。初めて見つけた種類、ボスのLR、固有品は毎回出す
+  if(!always){if(now<fxQuiet[r])return;for(let i=3;i<=r;i++)fxQuiet[i]=now+60000}
   fxQ.push({r,p,name});
   if(fxQ.length>3)fxQ.splice(fxQ.reduce((m,x,i)=>x.r<fxQ[m].r?i:m,0),1);      // 溜まったら珍しい方を残す
 }
@@ -243,7 +243,7 @@ function render(){
   if(r&&r.got&&r.got!==lastGot)say(r.got+'を手に入れた！',15000);
   if(r&&r.open&&!r.told){r.told=1;say(r.open+'へ行けるようになった',15000)}
   lastGot=r&&r.got||'';
-  for(const [k,x] of news.splice(0))k==='lr'?party(5,kindPic(x),KIND[x].n):party(6,[ITEM[x],''],ITEMS[x].n);
+  for(const [k,x] of news.splice(0))k==='lr'?party(5,kindPic(x),KIND[x].n,true):party(6,[ITEM[x],''],ITEMS[x].n,true);
   nextFx();
   const bonus=S.bonus>0;
   if(bonus&&!wasBonus&&now>=toast.until)say('ボーナス鉱石タイム！　'+S.bonusX+'倍',6000);     // LRなどのお知らせは消さない

@@ -3,9 +3,9 @@
 const SAVE_KEY='numahori-save3', ROUND=.25, FLOORS=100, GATE=50, BOX=60, PARTY=3, FLAME_USES=20, STASH=8;   // STASH=倉庫に部位ごとにしまえる数
 const MAX_AWAY=7*86400;            // shortcut: 留守の計算は7日分まで。もっと長く空ける人が出たら伸ばす
 const RARES=['LR','UR','SSR','SR','R'];
-const BASE={R:.005,SR:.0005,SSR:.0001,UR:.00001,LR:.000001};
+const BASE={R:.005,SR:.0005,SSR:.0003,UR:.0001,LR:.00005};
 const RATE_TOP=10;                 // 探知石や固有能力をいくら積んでも、元の確率の10倍まで
-const DROP={b:.0001,e:.0001,l:.00004}; // 固有ドロップ率。b=ボス e=強敵 l=ボスが落とすLR装備。天井なし
+const DROP={b:.0003,e:.0003,l:.00005}; // 固有ドロップ率。b=ボス e=強敵 l=ボスが落とすLR装備。天井なし
 
 // 沼は8つ、それぞれ100階。前の沼の50階を越えると次が開く。8つ目の先は2周目として1つ目に戻る
 // lord=30階の主 king=100階の主
